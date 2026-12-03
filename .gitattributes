@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.sh text eol=lf
+*.py text eol=lf
+*.cjs text eol=lf
+*.md text eol=lf
+src/bin/frida-inject -text

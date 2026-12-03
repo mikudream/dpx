@@ -1,0 +1,12 @@
+dist/
+.runtime/
+original/
+frame-results/
+*.perfetto-trace
+*.trace
+*.log
+__pycache__/
+test-fixture/
+test-auto.*/
+test-lifecycle.*/
+.DS_Store

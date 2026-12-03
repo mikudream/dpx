@@ -1,0 +1,6 @@
+id=dpx
+name=外接屏幕高刷解锁
+version=1.0
+versionCode=100
+author=月见里幽瞳、DeepSeekFlash、GPT-6.1-sol
+description=当前状态：待连接。按链路与显示器能力选择分辨率、刷新率及8/10bit，支持目标档位保持与断屏清理；可选120Hz自动调度绕行，缓解已验证机型的内容帧率减半问题。WebUI可查看状态并手动控制，开机不自动切档。

@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>外接屏幕高刷解锁</title>
+<style>
+  :root{color-scheme:light dark;--bg:#fff;--card:#f8f9fb;--text:#1b1f24;--muted:#626b78;--line:#d6dae1;--select:#eaf1fe}
+  @media(prefers-color-scheme:dark){:root{--bg:#13171d;--card:#1c222b;--text:#eef2f8;--muted:#adb7c5;--line:#455161;--select:#203a61}}
+  body{max-width:720px;margin-inline:auto!important;background:var(--bg)!important;color:var(--text)!important}
+  .card{background:var(--card)!important;border-color:var(--line)!important}
+  .k,.sub,.note,.m .d,.ghead{color:var(--muted)!important}
+  .v,td.r{color:var(--text)!important}
+  button{background:var(--bg)!important;color:var(--text)!important;border-color:var(--line)!important;cursor:pointer;min-height:44px}
+  button.primary{background:#2f6fed!important;color:#fff!important}
+  button:disabled{cursor:default}
+  button:focus-visible,summary:focus-visible{outline:3px solid #649cff;outline-offset:3px}
+  .item.sel{background:var(--select)!important}
+  .mode-button{width:100%;border:0!important;background:transparent!important;display:flex;align-items:center;gap:10px;text-align:left;padding:0;min-height:44px}
+  .mode-button .m{display:block}.m .t,.m .d{display:block}
+  .more button{width:100%;font-size:12px;color:#4385fa!important}
+  summary{cursor:pointer;min-height:32px;font-weight:600}
+  h2{font-size:14px;margin:0 0 8px}
+  .hint{font-size:12px;color:var(--muted);margin:8px 0}
+  .pace-actions{margin:10px 0 0}
+  pre{color:var(--muted)!important}
+  .row{flex-wrap:wrap}.v{overflow-wrap:anywhere;max-width:100%}
+  @media(max-width:380px){body{padding:12px!important}.btns{flex-wrap:wrap}.btns button{flex-basis:45%}#apply{font-size:12px}}
+  @media(prefers-reduced-motion:reduce){body.busy #spin{animation:none!important}}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;padding:16px;background:#ffffff;color:#1b1f24;font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  h1{font-size:17px;margin:0 0 4px;font-weight:600}
+  .sub{color:#6b7280;font-size:12px;margin-bottom:14px}
+  .note{font-size:11px;color:#8b929a}
+  .card{background:#f8f9fb;border:1px solid #e4e7ec;border-radius:12px;padding:12px;margin-bottom:12px}
+  .row{display:flex;justify-content:space-between;gap:10px;padding:4px 0;font-size:13px}
+  .k{color:#6b7280}
+  .v{color:#1b1f24;font-variant-numeric:tabular-nums;text-align:right}
+  .btns{display:flex;gap:8px;margin-bottom:12px}
+  button{flex:1;padding:11px 12px;border-radius:10px;border:1px solid #d6dae1;background:#fff;color:#1b1f24;font-size:14px;font-weight:500}
+  button:active{background:#eef1f5}
+  button.primary{background:#2f6fed;border-color:#2f6fed;color:#fff}
+  button:disabled{opacity:.45}
+  .list{margin:0;padding:0;list-style:none}
+  .item{display:flex;align-items:center;gap:10px;padding:10px 8px;border-top:1px solid #e9ecf1;border-radius:8px}
+  .item:first-child{border-top:0}
+  .item.sel{background:#eaf1fe;outline:1px solid #2f6fed}
+  .m{flex:1;min-width:0}
+  .m .t{font-size:14px;font-variant-numeric:tabular-nums}
+  .m .d{font-size:11px;color:#6b7280;margin-top:2px}
+  .tag{font-size:10px;padding:2px 6px;border-radius:6px;margin-left:6px;vertical-align:middle}
+  .tag.on{background:#dcf5e3;color:#1e7a3d}
+  .ghead{display:flex;align-items:center;gap:8px;padding:12px 8px 4px;font-size:12px;color:#6b7280;border-top:1px solid #e9ecf1}
+  .ghead:first-child{border-top:0;padding-top:2px}
+  .gtag{font-size:10px;font-weight:600;padding:2px 8px;border-radius:6px;background:#eef2f8;color:#3d4a5c}
+  .gtag.b10{background:#f2ecff;color:#5b3fb8}
+  .more{list-style:none;padding:11px 8px;font-size:12px;color:#2f6fed;text-align:center;cursor:pointer;border-top:1px solid #e9ecf1}
+  .more:active{background:#eef1f5}
+  .dot{width:16px;height:16px;border-radius:50%;border:2px solid #c3c9d2;flex:0 0 auto}
+  .item.sel .dot{border-color:#2f6fed;background:#2f6fed;box-shadow:inset 0 0 0 3px #ffffff}
+  .bad{color:#c0392b}
+  .good{color:#1e7a3d}
+  .warn{color:#b26b00}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  td{padding:5px 0;border-top:1px solid #e9ecf1;vertical-align:top}
+  tr:first-child td{border-top:0}
+  td.r{text-align:right;font-variant-numeric:tabular-nums;color:#1b1f24}
+  #spin{position:fixed;top:9px;right:12px;width:18px;height:18px;border:2px solid #e2e7ee;border-top-color:#2f6fed;border-radius:50%;opacity:0;pointer-events:none;transition:opacity .15s}
+  body.busy #spin{opacity:1;animation:dpxspin .7s linear infinite}
+  @keyframes dpxspin{to{transform:rotate(360deg)}}
+  pre{margin:0;white-space:pre-wrap;word-break:break-all;font:11px/1.45 ui-monospace,monospace;color:#4b5563;max-height:190px;overflow:auto}
+
+</style>
+</head>
+<body>
+  <div id="spin"></div>
+  <h1>外接屏幕高刷解锁</h1>
+  <div class="sub">档位按当前链路与显示器 EDID 计算；内容帧率由系统策略决定，并非实测 FPS。</div>
+
+  <div class="card" id="info"><div class="row"><span class="k">读取中…</span></div></div>
+
+  <div class="btns">
+    <button id="apply" class="primary" disabled>切换参数</button>
+    <button id="reload">重新计算</button>
+  </div>
+  <div class="btns">
+    <button id="stop">停止保持</button>
+    <button id="selfcheck">只读自检</button>
+  </div>
+
+  <section class="card" aria-labelledby="pace-title">
+    <h2 id="pace-title">120Hz 绕行</h2>
+    <div id="pace-state" role="status" aria-live="polite">读取中…</div>
+    <div id="pace-pref" role="status" aria-live="polite">自动 120 偏好：读取中…</div>
+    <p class="hint">自动 120 偏好默认关闭，可在断屏时保存。偏好保留重启，但不会自动开机切档；开启后在当前或下次外屏 120Hz 保持时尝试应用。实际启用状态不代表实测 FPS。</p>
+    <div class="btns pace-actions">
+      <button id="pace-pref-on" disabled>开启自动 120 偏好</button>
+      <button id="pace-pref-off" disabled>关闭自动 120 偏好</button>
+    </div>
+    <p class="hint">停止保持或换档会撤销绕行。偏好开启时手动撤销会暂停本次保持的自动应用；下次切档或重新开启偏好可解除暂停。DRM / SF 读数不是实测 FPS。</p>
+    <div class="btns pace-actions">
+      <button id="pace-on" disabled>启用绕行</button>
+      <button id="pace-off" disabled>撤销 / 清理</button>
+    </div>
+  </section>
+
+  <div class="card">
+    <div class="row"><span class="k">可用档位</span><span class="v" id="cnt">-</span></div>
+    <ul class="list" id="list"></ul>
+  </div>
+
+  <details class="card">
+    <summary>链路诊断</summary>
+    <div class="row"><span class="k">估算结果</span><span class="v" id="verdict">-</span></div>
+    <table id="diag" aria-label="链路诊断读数"></table>
+  </details>
+
+  <details class="card">
+    <summary>内外屏 DRM / SF 原始读数</summary>
+    <p class="hint">系统状态读数，不代表内容实际帧率。</p>
+    <pre id="real">—</pre>
+  </details>
+
+  <div class="card">
+    <div class="row"><span class="k">输出</span></div>
+    <pre id="out" role="log" aria-live="polite" aria-atomic="true" tabindex="0">—</pre>
+  </div>
+
+<script>
+const MOD = "/data/adb/modules/dpx";
+const $ = id => document.getElementById(id);
+let busy = false, modes = [], sel = -1, holding = null;
+let pace = {state:"unknown", ready:false, owned:false, pref:false, paused:false, prefWritable:false};
+const modeKey = m => m ? `${m.w}/${m.h}/${m.hz}/${m.bpp}` : "";
+const expanded = { "24": false, "30": false };   // 每组默认只展示前 6 个
+
+function renderModes(){
+  const ul = $("list");
+  const groups = { "24": [], "30": [] };
+  modes.forEach((m, i) => groups[m.bpp].push({m, i}));
+  ul.textContent = "";
+  if (!modes.length) {
+    ul.appendChild(node("li", "item k", "没有装得下的模式"));
+    return;
+  }
+  Object.entries(groups).forEach(function ([key, arr]) {
+    if (!arr.length) return;
+    const head = document.createElement("li");
+    head.className = "ghead";
+    head.append(node("span", "gtag " + (key === "30" ? "b10" : ""), key === "30" ? "10bit" : "8bit"),
+      node("span", "", arr.length + " 个档位"));
+    ul.appendChild(head);
+    const open = !!expanded[key];
+    const limit = open ? arr.length : 6;
+    arr.slice(0, limit).forEach(function (it) {
+      const m = it.m, li = document.createElement("li");
+      li.className = "item" + (it.i === sel ? " sel" : "");
+      const button = node("button", "mode-button"), desc = node("span", "m");
+      const title = node("span", "t", `${m.w}×${m.h} @ ${m.hz} Hz`);
+      if (m.on) title.appendChild(node("span", "tag on", "当前"));
+      desc.append(title, node("span", "d", `${m.bpp === 24 ? "8bit" : "10bit"} · 像素时钟 ${(m.pclk / 1000).toFixed(1)} MHz`));
+      button.append(node("span", "dot"), desc);
+      button.setAttribute("aria-pressed", String(it.i === sel));
+      button.disabled = busy;
+      button.onclick = function () {
+        if (busy) return;
+        sel = it.i;
+        renderModes();
+        updateBtn();
+        const selected = $("list").querySelector('[aria-pressed="true"]');
+        if (selected) selected.focus();
+      };
+      li.appendChild(button);
+      ul.appendChild(li);
+    });
+    if (arr.length > 6) {
+      const more = document.createElement("li");
+      more.className = "more";
+      const toggle = node("button", "", open ? "收起（只看前 6 个）" : "展开全部（还有 " + (arr.length - 6) + " 个）");
+      toggle.setAttribute("aria-expanded", String(open));
+      toggle.disabled = busy;
+      toggle.onclick = function () {
+        if (busy) return;
+        expanded[key] = !open; renderModes();
+        const buttons = $("list").querySelectorAll(".more button");
+        for (const b of buttons) if (b.textContent === (open ? "展开全部（还有 " + (arr.length - 6) + " 个）" : "收起（只看前 6 个）")) b.focus();
+      };
+      more.appendChild(toggle);
+      ul.appendChild(more);
+    }
+  });
+}
+
+const SELF_CHECK = `sh ${MOD}/bin/dpxctl.sh selfcheck`;
+let callbackId = 0;
+function exec(cmd){
+  return new Promise((resolve, reject) => {
+    if (!window.ksu || typeof window.ksu.exec !== "function") {
+      reject(new Error("KernelSU WebUI 不可用"));
+      return;
+    }
+    const cb = `dpx_cb_${Date.now()}_${++callbackId}`;
+    const cleanup = () => {
+      clearTimeout(timer);
+      delete window[cb];
+    };
+    const timer = setTimeout(() => {
+      cleanup();
+      reject(new Error("等待命令回调超时（90 秒）；命令可能仍在运行"));
+    }, 90000);
+    window[cb] = (errno, stdout, stderr) => {
+      cleanup();
+      resolve({errno, stdout: stdout || "", stderr: stderr || ""});
+    };
+    // 调用方已指定 sh 和固定的模块路径，切换参数仅接受已校验的整数。
+    try { window.ksu.exec(cmd, "{}", cb); }
+    catch(e){ cleanup(); reject(e); }
+  });
+}
+function toast(m){ try{ window.ksu && window.ksu.toast && window.ksu.toast(m); }catch(_){} }
+function log(t){ $("out").textContent = t; }
+function output(r){
+  const text = [r.stdout.trim(), r.stderr.trim()].filter(Boolean).join("\n");
+  return r.errno === 0 ? (text || "（无输出）") : `命令失败（退出码 ${r.errno}）${text ? "\n" + text : ""}`;
+}
+function node(tag, cls, text){
+  const el = document.createElement(tag);
+  el.className = cls;
+  if (text !== undefined) el.textContent = text;
+  return el;
+}
+function infoRow(label, value){
+  const row = node("div", "row");
+  row.append(node("span", "k", label), node("span", "v", value));
+  $("info").appendChild(row);
+}
+function infoMessage(text, tone = ""){
+  $("info").textContent = "";
+  const row = node("div", "row");
+  row.appendChild(node("span", `k ${tone}`, text));
+  $("info").appendChild(row);
+}
+function updateBtn(){
+  for (const id of ["reload", "stop", "selfcheck"]) $(id).disabled = busy;
+  const b = $("apply"), m = modes[sel];
+  b.textContent = m ? `${m.on && !holding ? "启动保持" : "切换参数"}（${m.w}×${m.h}@${m.hz} · ${m.bpp===24?"8bit":"10bit"}）` : "切换参数";
+  b.disabled = busy || holding === null || !m || (m.on && holding);
+  $("pace-on").disabled = busy || pace.state !== "auto" || !pace.ready;
+  $("pace-off").disabled = busy || !(pace.owned || (pace.pref && pace.ready));
+  $("pace-off").textContent = pace.pref ? "撤销 / 暂停本次保持" : pace.state === "on" ? "撤销绕行" : "清理模块记录";
+  $("pace-pref-on").disabled = busy || !pace.prefWritable;
+  $("pace-pref-off").disabled = busy || !pace.prefWritable;
+  document.querySelectorAll(".mode-button, .more button").forEach(button => { button.disabled = busy; });
+}
+async function run(task){
+  if (busy) return;
+  busy = true;
+  // 保留切换期间的页面动画，不以此推断实际帧率。
+  document.body.classList.toggle("busy", true);
+  updateBtn();
+  try { await task(); }
+  finally {
+    busy = false;
+    document.body.classList.toggle("busy", false);
+    updateBtn();
+  }
+}
+
+const lines = text => text.split(/\r?\n/).map(ln => ln.trim()).filter(Boolean);
+function readError(r){
+  const errors = [...lines(r.stdout), ...lines(r.stderr)]
+    .filter(ln => ln.startsWith("#ERROR ")).map(ln => ln.slice(7).trim());
+  if (errors.includes("no_display")) return "未检测到外接显示器";
+  return errors[0] || (r.errno === 0 ? "" : output(r));
+}
+function renderInfo(r, previous){
+  const error = readError(r);
+  if (error) { renderModes(); return infoMessage("状态未知 · " + error, "bad"); }
+
+  const info = {};
+  for (const ln of lines(r.stdout)) {
+    const p = ln.split(/\s+/);
+    if (p[0] === "#LINK") {
+      [info.lanes, info.laneMbps, info.bw, info.cap24, info.cap30, info.curb] = p.slice(1);
+    } else if (p[0] === "#CURRENT") info.cur = p[1];
+    else if (p[0] === "#HOLD" && /^(on|off)$/.test(p[1])) info.hold = p[1] === "on";
+    else if (p[0] === "#MODE") {
+      const [w, h, hz, pclk, bpp] = p.slice(1, 6).map(Number);
+      if (p[6] === "1" && (bpp === 24 || bpp === 30) &&
+          [w, h, hz, pclk].every(n => Number.isSafeInteger(n) && n > 0)) {
+        modes.push({w, h, hz, pclk, bpp, on:p[7] === "1"});
+      }
+    }
+  }
+
+  if (info.hold === undefined) {
+    modes = []; sel = -1;
+    renderModes();
+    return infoMessage("状态未知 · 未读到有效保持状态", "bad");
+  }
+  holding = info.hold;
+  sel = modes.findIndex(m => modeKey(m) === previous);
+  if (sel < 0) sel = modes.findIndex(m => m.on);
+  if (sel >= 0) {
+    const group = modes.filter(m => m.bpp === modes[sel].bpp);
+    if (group.indexOf(modes[sel]) >= 6) expanded[String(modes[sel].bpp)] = true;
+  }
+  $("info").textContent = "";
+  infoRow("当前模式", info.cur || "-");
+  infoRow("链路", `${info.lanes || "-"} lane × ${info.laneMbps || "-"} Mbps`);
+  infoRow("有效带宽", `${info.bw || "-"} Mbps`);
+  // modes.sh 的上限包含 600 MHz 配置假设，不是对扩展坞的实测。
+  infoRow("档位像素时钟上限", `8bit ${info.cap24 || "-"} MHz / 10bit ${info.cap30 || "-"} MHz`);
+  infoRow("当前位深", `${info.curb || "-"} bpp`);
+  infoRow("状态", info.hold ? "保持中" : "未保持");
+  $("cnt").textContent = modes.length + " 个可用";
+  renderModes();
+}
+
+function diagnosticError(error){
+  $("verdict").textContent = "";
+  $("verdict").appendChild(node("span", "bad", error));
+}
+function renderDiag(r){
+  const error = readError(r);
+  if (error) return diagnosticError(error);
+
+  const D = {};
+  for (const ln of lines(r.stdout)) {
+    const p = ln.split(/\s+/);
+    if (p[0] === "#PHONE") D.phone = +p[1]/1000;
+    else if (p[0] === "#LINK") D.link = {lanes:+p[1], rate:+p[2]/100, eff:+p[3], p24:+p[4]/1000, p30:+p[5]/1000};
+    else if (p[0] === "#DOCK") D.dock = +p[1]/1000;
+    else if (p[0] === "#MON") D.mon = {pclk:+p[1]/1000, ref:+p[2]};
+    else if (p[0] === "#LIMIT" && p[1]) D.limit = {name:p[1], val:+p[2]/1000};
+  }
+  function row(name, val, note){
+    const tr = node("tr", ""), label = node("td", "", name);
+    label.appendChild(node("div", "note", note));
+    tr.append(label, node("td", "r", val));
+    $("diag").appendChild(tr);
+  }
+  if (D.phone) row("手机 DP 控制器", D.phone + " MHz", "像素时钟上限");
+  if (D.link) row("当前 DP 链路", `8bit ${D.link.p24.toFixed(0)} MHz / 10bit ${D.link.p30.toFixed(0)} MHz`,
+    `${D.link.lanes} lane × ${D.link.rate} Mbps → ${D.link.eff} Mbps`);
+  // #DOCK 是估算档位用的像素时钟假设。
+  if (D.dock) row("扩展坞 / HDMI 输出", D.dock + " MHz", "像素时钟上限（配置假设，非实测）");
+  if (D.mon) row("显示器 EDID", D.mon.pclk + " MHz", `2K 最高 ${D.mon.ref || "-"} Hz`);
+  if (D.limit) {
+    const dock = D.limit.name.includes("扩展坞");
+    $("verdict").textContent = "";
+    $("verdict").appendChild(node("span", dock ? "warn" : "bad",
+      `估算瓶颈：${D.limit.name}（${D.limit.val.toFixed(0)} MHz${dock ? "，配置假设" : ""}）`));
+  }
+}
+
+async function selfcheck(showOutput){
+  $("real").textContent = "读取中…";
+  if (showOutput) log("正在执行只读自检…");
+  try {
+    const text = output(await exec(SELF_CHECK));
+    $("real").textContent = text;
+    if (showOutput) log(text);
+  } catch (e) {
+    $("real").textContent = "自检失败：" + e.message;
+    if (showOutput) log($("real").textContent);
+  }
+}
+
+function renderPace(r){
+  const match = r.errno === 0 && !readError(r) && r.stdout.match(/^#PACE120 (auto|on|other|unknown) ([01]) ([01])(?: ([01]) ([01]))?[ \t\r]*$/m);
+  pace = match ? {state:match[1], ready:match[2] === "1", owned:match[3] === "1", pref:match[4] === "1", paused:match[5] === "1", prefWritable:match[4] !== undefined} : {state:"unknown", ready:false, owned:false, pref:false, paused:false, prefWritable:false};
+  const labels = {
+    auto: pace.ready ? "自动调度 · 可手动启用" : "自动调度 · 请先保持外屏 120Hz",
+    on: "DPX 绕行已启用",
+    other: "存在其他覆盖 · 不允许启用",
+    unknown: "状态未知 · 不允许启用"
+  };
+  $("pace-state").textContent = match ? "实际状态：" + labels[pace.state] + (pace.owned && pace.state !== "on" ? "；可尝试清理模块记录" : "") : "读取失败 · 状态未知\n" + output(r);
+  $("pace-pref").textContent = match ? "自动 120 偏好：" + (pace.pref ? "开启" : "关闭") + (!pace.prefWritable ? " · 旧版后端不支持修改偏好" : "") + (pace.paused ? " · 本次保持已暂停（下次切档或重新开启偏好解除）" : "") : "自动 120 偏好：读取失败，禁止修改";
+}
+async function load(){
+  const previous = modeKey(modes[sel]);
+  modes = []; sel = -1; holding = null;
+  pace = {state:"unknown", ready:false, owned:false, pref:false, paused:false, prefWritable:false};
+  $("pace-state").textContent = "读取中…";
+  $("pace-pref").textContent = "自动 120 偏好：读取中…";
+  updateBtn();
+  $("list").textContent = "";
+  $("cnt").textContent = "-";
+  infoMessage("读取中…");
+  $("diag").textContent = "";
+  $("verdict").textContent = "-";
+  // 四个只读查询并行；外屏未连接仍读取绕行状态和内屏读数。
+  await Promise.all([
+    exec(`sh ${MOD}/bin/modes.sh`).then(r => renderInfo(r, previous)).catch(e => { renderModes(); infoMessage("状态未知 · " + e.message, "bad"); }),
+    exec(`sh ${MOD}/bin/diag.sh`).then(renderDiag).catch(e => diagnosticError(e.message)),
+    selfcheck(false),
+    exec(`sh ${MOD}/bin/pace120.sh ui-state`).then(renderPace).catch(e => { $("pace-state").textContent = "读取失败 · 状态未知：" + e.message; $("pace-pref").textContent = "自动 120 偏好：读取失败，禁止修改"; })
+  ]);
+}
+
+async function recoverAction(e){
+  // 回调失败不代表命令未执行；清掉旧状态，只尝试一次只读刷新。
+  // load 自行处理各路读取错误，不再触发恢复，避免超时后无限重查。
+  log("出错：" + e.message);
+  await load();
+}
+
+async function action(args, pending, success){
+  log(pending);
+  try {
+    const r = await exec(`sh ${MOD}/action.sh ${args}`);
+    log(output(r));
+    toast(r.errno === 0 ? success : "命令失败，见输出");
+    await load();
+  } catch (e) {
+    await recoverAction(e);
+  }
+}
+
+async function paceAction(value){
+  log(value.startsWith("preference ") ? "正在保存自动 120 偏好…" : value === "on" ? "正在启用 120Hz 绕行…" : "正在撤销 / 清理模块记录…");
+  try {
+    const r = await exec(`sh ${MOD}/bin/dpxctl.sh pace120 ${value}`);
+    log(output(r));
+    toast(r.errno === 0 ? "操作完成，请核对状态" : "命令失败，见输出");
+    await load();
+  } catch (e) {
+    await recoverAction(e);
+  }
+}
+$("pace-on").onclick = () => {
+  if (pace.state !== "auto" || !pace.ready) return;
+  return run(() => paceAction("on"));
+};
+$("pace-off").onclick = () => {
+  if (!(pace.owned || (pace.pref && pace.ready))) return;
+  return run(() => paceAction("off"));
+};
+for (const value of ["on", "off"]) $("pace-pref-" + value).onclick = () => {
+  if (!pace.prefWritable) return;
+  return run(() => paceAction("preference " + value));
+};
+$("reload").onclick = () => run(load);
+$("selfcheck").onclick = () => run(() => selfcheck(true));
+$("stop").onclick = () => run(() => action("stop", "正在停止保持…", "已停止保持"));
+$("apply").onclick = () => {
+  const m = modes[sel];
+  if (holding === null || !m || (m.on && holding)) return;
+  return run(() => action(`${m.w} ${m.h} ${m.hz} ${m.bpp}`,
+    `正在切换到 ${m.w}×${m.h}@${m.hz} / ${m.bpp===24?"8bit":"10bit"} …`, "切换成功"));
+};
+
+run(load);
+</script>
+</body>
+</html>
