@@ -111,6 +111,6 @@ ext_phys() {
 update_desc() {
   [ -f "$MODDIR/module.prop" ] || return 0
   tmp="$MODDIR/module.prop.tmp.$$"
-  awk -v d="$1" '/^description=/ {print "description=当前状态：" d "。按链路与显示器能力选择分辨率、刷新率及8/10bit，支持目标档位保持与断屏清理；可选120Hz自动调度绕行，缓解已验证机型的内容帧率减半问题。WebUI可查看状态并手动控制，开机不自动切档。"; next} {print}' \
+  awk -v d="$1" '/^description=/ {print "description=当前状态：" d "。按链路与显示器能力选择分辨率、刷新率及8/10bit，支持目标档位保持与断屏清理；外屏任意档位保持期间默认启用内屏120Hz调度绕行（可关闭），缓解已验证机型的内容帧率减半问题。WebUI可查看状态并手动控制，开机不自动切档。"; next} {print}' \
     "$MODDIR/module.prop" > "$tmp" && chmod 644 "$tmp" && mv -f "$tmp" "$MODDIR/module.prop"
 }

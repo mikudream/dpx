@@ -127,7 +127,7 @@ async function preferenceOperation(value, options, result = [0, 'saved', '']) {
   assert.equal(els['pace-pref-on'].disabled, false, 'readable unknown permits disconnected preference save');
   await preferenceOperation('on', {state: 'auto 0 0 1 0', noDisplay: true});
   assert.match(els['pace-pref'].textContent, /偏好：开启/);
-  assert.match(els['pace-state'].textContent, /请先保持外屏 120Hz/);
+  assert.match(els['pace-state'].textContent, /请先进入外屏保持/);
   await reload({state: 'unknown 0 0 1 0', noDisplay: true});
   assert.equal(els['pace-pref-off'].disabled, false, 'unknown actual state permits disabling saved preference');
   await preferenceOperation('off', {state: 'auto 0 0 0 0', noDisplay: true});

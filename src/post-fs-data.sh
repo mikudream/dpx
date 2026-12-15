@@ -5,7 +5,8 @@ MODDIR=$(cd "${0%/*}" && pwd)
 # behavior on the supported firmware, saving the values used before this boot.
 rm -f "$MODDIR/hold" "$MODDIR/hold.tmp" "$RUN/original_bpp" "$RUN/stopping" "$RUN/pace120.owner" "$RUN/auto_pace_paused" "$RUN"/prop_*
 # Persistent opt-in is independent of boot-scoped ownership and hold state.
-[ -f "$MODDIR/auto_pace120" ] || printf '0\n' > "$MODDIR/auto_pace120"
+# 默认开启，用户显式关闭（0）会保留。
+[ -f "$MODDIR/auto_pace120" ] || printf '1\n' > "$MODDIR/auto_pace120"
 update_desc 待连接
 firmware_ok || exit 0
 mkdir -p "$RUN"

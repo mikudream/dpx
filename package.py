@@ -4,7 +4,7 @@ import zipfile
 
 root = Path(__file__).resolve().parent
 source = root / 'src'
-target = root / 'dist' / 'dpx_v1.0.zip'
+target = root / 'dist' / 'dpx_v1.1.zip'
 target.parent.mkdir(parents=True, exist_ok=True)
 with zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
     for path in sorted(source.rglob('*')):
@@ -30,8 +30,8 @@ with zipfile.ZipFile(target) as archive:
     original_injector = (source / 'bin/frida-inject').read_bytes()
     assert archive.read('bin/frida-inject') == original_injector
     assert hashlib.sha256(original_injector).hexdigest() == (root / 'INJECTOR_SHA256.txt').read_text(encoding='utf-8').split()[0]
-    assert b'version=1.0\n' in archive.read('module.prop')
-    assert b'versionCode=100\n' in archive.read('module.prop')
+    assert b'version=1.1\n' in archive.read('module.prop')
+    assert b'versionCode=110\n' in archive.read('module.prop')
 digest = hashlib.sha256(target.read_bytes()).hexdigest()
 print(f'{target}\nSHA256 {digest}\nValidated 17 entries, LF endings, executable modes, unchanged injector, version metadata')
 (root / 'dist' / 'SHA256.txt').write_text(f'{digest}  {target.name}\n', encoding='utf-8')

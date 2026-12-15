@@ -66,10 +66,14 @@ ctl() { sh "$mod/bin/dpxctl.sh" pace120 "$@"; }
 state() { sh "$mod/bin/pace120.sh" ui-state; }
 fail() { if "$@" > "$fixture/error" 2>&1; then echo "unexpected success: $*"; exit 1; fi; }
 calls() { if [[ -f $fixture/calls ]]; then wc -l < "$fixture/calls"; else echo 0; fi; }
-# Default is off, read-only state creates neither preference nor ownership.
-[[ $(state) == '#PACE120 auto 1 0 0 0' ]]
-ctl reconcile
+# Default preference is on without a file; read-only state creates nothing.
+[[ $(state) == '#PACE120 auto 1 0 1 0' ]]
 [[ ! -e $mod/auto_pace120 && $(calls) == 0 ]]
+# Explicit off persists and blocks automatic reconcile.
+ctl preference off
+[[ $(cat "$mod/auto_pace120") == 0 ]]
+ctl reconcile
+[[ $(calls) == 0 ]]
 ctl preference on
 [[ $(cat "$mod/auto_pace120") == 1 && $(state) == '#PACE120 on 0 1 1 0' ]]
 [[ $(awk '{print NF}' "$mod/.runtime/pace120.owner") == 3 ]]
@@ -131,12 +135,13 @@ echo disconnected > "$fixture/status"; touch "$mod/.runtime/auto_pace_paused"
 n=$(calls); ctl preference on
 [[ $(calls) == "$n" && ! -e $mod/.runtime/auto_pace_paused ]]
 echo connected > "$fixture/status"
-echo '2560 1440 144 24' > "$mod/hold"; ctl reconcile
+echo '2560 1440 144 24' > "$mod/hold"; ctl reconcile   # stream still 120 -> mismatch
 [[ $(calls) == "$n" ]]
-echo '2560 1440 120 24' > "$mod/hold"
 echo '2560x1440@144Hz 24' > "$fixture/stream"; ctl reconcile
-[[ $(calls) == "$n" ]]
-echo '2560x1440@120Hz 24' > "$fixture/stream"
+[[ $(calls) == $((n+1)) && $(state) == '#PACE120 on 0 1 1 0' ]]
+echo '1920 1080 60 24' > "$mod/hold"; echo '1920x1080@60Hz 24' > "$fixture/stream"; ctl reconcile
+[[ $(calls) == $((n+1)) && $(state) == '#PACE120 on 0 1 1 0' ]]
+echo '2560 1440 120 24' > "$mod/hold"; echo '2560x1440@120Hz 24' > "$fixture/stream"
 ctl reconcile
 # Stop removes owned override and hold without disabling preference or pausing.
 sh "$mod/bin/dpxctl.sh" stop
@@ -195,4 +200,4 @@ echo '2560 1440 120 24' > "$mod/hold"
 rm -f "$mod/.runtime/dpxctl.log"
 timeout 60 sh "$mod/bin/holdwatch.sh"
 [[ $(grep -c '自动调度核验失败' "$mod/.runtime/dpxctl.log") == 3 ]]
-echo 'PASS auto preference, pause, SF ownership, foreign/unknown, recovery, apply warning, stop/boot cleanup, healthy-watch cadence and failure rate limit'
+echo 'PASS default-on, any-mode eligibility, auto preference, pause, SF ownership, foreign/unknown, recovery, apply warning, stop/boot cleanup, healthy-watch cadence and failure rate limit'

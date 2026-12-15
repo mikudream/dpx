@@ -89,10 +89,10 @@
   </div>
 
   <section class="card" aria-labelledby="pace-title">
-    <h2 id="pace-title">120Hz 绕行</h2>
+    <h2 id="pace-title">内屏 120Hz 调度绕行</h2>
     <div id="pace-state" role="status" aria-live="polite">读取中…</div>
     <div id="pace-pref" role="status" aria-live="polite">自动 120 偏好：读取中…</div>
-    <p class="hint">自动 120 偏好默认关闭，可在断屏时保存。偏好保留重启，但不会自动开机切档；开启后在当前或下次外屏 120Hz 保持时尝试应用。实际启用状态不代表实测 FPS。</p>
+    <p class="hint">自动偏好默认开启，可在断屏时保存。偏好在重启后保留，但开机不会自动切档；开启后在外屏任意档位（60/100/120/144Hz 等）保持期间应用。外屏高于 120Hz 时，内容节奏以内屏 120Hz 为准。实际启用状态不代表实测 FPS。</p>
     <div class="btns pace-actions">
       <button id="pace-pref-on" disabled>开启自动 120 偏好</button>
       <button id="pace-pref-off" disabled>关闭自动 120 偏好</button>
@@ -371,7 +371,7 @@ function renderPace(r){
   const match = r.errno === 0 && !readError(r) && r.stdout.match(/^#PACE120 (auto|on|other|unknown) ([01]) ([01])(?: ([01]) ([01]))?[ \t\r]*$/m);
   pace = match ? {state:match[1], ready:match[2] === "1", owned:match[3] === "1", pref:match[4] === "1", paused:match[5] === "1", prefWritable:match[4] !== undefined} : {state:"unknown", ready:false, owned:false, pref:false, paused:false, prefWritable:false};
   const labels = {
-    auto: pace.ready ? "自动调度 · 可手动启用" : "自动调度 · 请先保持外屏 120Hz",
+    auto: pace.ready ? "自动调度 · 可手动启用" : "自动调度 · 请先进入外屏保持",
     on: "DPX 绕行已启用",
     other: "存在其他覆盖 · 不允许启用",
     unknown: "状态未知 · 不允许启用"
