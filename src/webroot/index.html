@@ -75,7 +75,7 @@
 <body>
   <div id="spin"></div>
   <h1>外接屏幕高刷解锁</h1>
-  <div class="sub">档位按当前链路与显示器 EDID 计算；内容帧率由系统策略决定，并非实测 FPS。</div>
+  <div class="sub">零注入模式（高通原生属性 + 软 HPD，无 Frida）；内容帧率由系统策略决定，并非实测 FPS。</div>
 
   <div class="card" id="info"><div class="row"><span class="k">读取中…</span></div></div>
 
@@ -127,7 +127,7 @@
   </div>
 
 <script>
-const MOD = "/data/adb/modules/dpx";
+const MOD = (window.ksu && typeof window.ksu.modDir === "function" ? window.ksu.modDir() : "") || "/data/adb/modules/dpx";
 const $ = id => document.getElementById(id);
 let busy = false, modes = [], sel = -1, holding = null;
 let pace = {state:"unknown", ready:false, owned:false, pref:false, paused:false, prefWritable:false};

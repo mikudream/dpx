@@ -1,6 +1,14 @@
 #!/system/bin/sh
-# Shared display and link readers. All live state is private to the module.
-RUN="$MODDIR/.runtime"
+# Shared display, link, and zero-injection property helpers.
+if [ -n "${DPX_STATE_DIR:-}" ]; then
+  STATE="$DPX_STATE_DIR"
+else
+  case "$MODDIR" in
+    /data/adb/*) STATE=/data/adb/dpx ;;
+    *) STATE="$MODDIR" ;;
+  esac
+fi
+RUN="$STATE/.runtime"
 DP_STATUS=/sys/class/drm/card0-DP-1/status
 SUPPORTED=Redmi/myron/myron:17/CP2A.260605.016/OS4.0.6.0.XPMCNXM:user/release-keys
 
@@ -10,10 +18,38 @@ log() {
 }
 firmware_ok() { [ "$(getprop ro.build.fingerprint)" = "$SUPPORTED" ]; }
 connector_status() {
-  IFS= read -r s 2>/dev/null < "$DP_STATUS" || s=unknown
-  case "$s" in connected|disconnected) printf '%s\n' "$s" ;; *) echo unknown ;; esac
+  if [ -r "$DP_STATUS" ]; then
+    IFS= read -r s 2>/dev/null < "$DP_STATUS" || s=unknown
+    case "$s" in connected|disconnected) printf '%s\n' "$s"; return 0 ;; esac
+  fi
+  found=unknown
+  for node in /sys/class/drm/card*-DP-*/status; do
+    [ -r "$node" ] || continue
+    IFS= read -r s 2>/dev/null < "$node" || continue
+    case "$s" in
+      connected) printf '%s\n' connected; return 0 ;;
+      disconnected) found=disconnected ;;
+    esac
+  done
+  printf '%s\n' "$found"
 }
 ext_connected() { [ "$(connector_status)" = connected ]; }
+
+set_hdmi_cfg() {
+  val=$1
+  setprop vendor.display.hdmi_cfg_idx "$val" 2>/dev/null || true
+  if [ "$(getprop vendor.display.hdmi_cfg_idx 2>/dev/null)" = "$val" ]; then return 0; fi
+  for rp in /data/adb/ksu/bin/resetprop /data/adb/magisk/resetprop "$(command -v resetprop 2>/dev/null)"; do
+    [ -x "$rp" ] || continue
+    if [ -n "$val" ]; then
+      "$rp" -n vendor.display.hdmi_cfg_idx "$val" 2>/dev/null
+    else
+      "$rp" --delete vendor.display.hdmi_cfg_idx 2>/dev/null
+    fi
+    [ "$(getprop vendor.display.hdmi_cfg_idx 2>/dev/null)" = "$val" ] && return 0
+  done
+  return 1
+}
 
 find_debugfs() {
   awk '$3=="debugfs" {print $2}' /proc/mounts | while IFS= read -r m; do
@@ -35,7 +71,8 @@ max_bpp() { awk '/^[[:space:]]*[1-9][0-9]?[[:space:]]*$/ {print $1; exit}' "$1/m
 phone_cap() { awk -F= '/max_pclk_khz/ && $2 ~ /^[[:space:]]*[1-9][0-9]*/ {print $2+0; exit}' "$1/max_pclk_khz" 2>/dev/null; }
 read_pref() {
   p=resolution
-  if [ -f "$MODDIR/prefer" ]; then IFS= read -r p < "$MODDIR/prefer"; fi
+  if [ -f "$STATE/prefer" ]; then IFS= read -r p < "$STATE/prefer"
+  elif [ -f "$MODDIR/prefer" ]; then IFS= read -r p < "$MODDIR/prefer"; fi
   case "$p" in refresh) echo refresh ;; *) echo resolution ;; esac
 }
 # Returns lanes, rate (100x Mbps), effective Mbps, raw RGB clock limits at 24/30bpp.
@@ -47,10 +84,11 @@ link_budget() {
   printf '%s %s %s %s %s\n' "$5" "$4" "$bw" "$((bw * 1000 / 24))" "$((bw * 1000 / 30))"
 }
 # Legacy HDMI dock assumption (pixel-clock heuristic, not TMDS validation).
-# Put 0 in the dock_pclk_khz file when using native DP.
+# Put 0 in dock_pclk_khz when using native DP.
 dock_cap() {
   c=600000
-  if [ -f "$MODDIR/dock_pclk_khz" ]; then IFS= read -r c < "$MODDIR/dock_pclk_khz"; fi
+  if [ -f "$STATE/dock_pclk_khz" ]; then IFS= read -r c < "$STATE/dock_pclk_khz"
+  elif [ -f "$MODDIR/dock_pclk_khz" ]; then IFS= read -r c < "$MODDIR/dock_pclk_khz"; fi
   case "$c" in 0|[1-9][0-9][0-9][0-9][0-9]|[1-9][0-9][0-9][0-9][0-9][0-9]) echo "$c" ;; *) echo 600000 ;; esac
 }
 cap_clock() {
@@ -111,6 +149,6 @@ ext_phys() {
 update_desc() {
   [ -f "$MODDIR/module.prop" ] || return 0
   tmp="$MODDIR/module.prop.tmp.$$"
-  awk -v d="$1" '/^description=/ {print "description=当前状态：" d "。按链路与显示器能力选择分辨率、刷新率及8/10bit，支持目标档位保持与断屏清理；外屏任意档位保持期间默认启用内屏120Hz调度绕行（可关闭），缓解已验证机型的内容帧率减半问题。WebUI可查看状态并手动控制，开机不自动切档。"; next} {print}' \
+  awk -v d="$1" '/^description=/ {print "description=当前状态：" d "。零注入外屏高刷解锁（基于高通原生属性与软HPD，无Frida注入），支持分辨率/刷新率/8&10bit选择、目标保持、断屏清理及任意档位默认内屏120Hz调度绕行。开机不自动切档。"; next} {print}' \
     "$MODDIR/module.prop" > "$tmp" && chmod 644 "$tmp" && mv -f "$tmp" "$MODDIR/module.prop"
 }

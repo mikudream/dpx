@@ -9,4 +9,8 @@ __pycache__/
 test-fixture/
 test-auto.*/
 test-lifecycle.*/
+app/build/
+*.jks
+*.apk
+*.idsig
 .DS_Store

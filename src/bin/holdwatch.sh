@@ -13,7 +13,7 @@ flock -n 8 || exit 1
 watch_stat=$(cat "/proc/$$/stat") || exit 1
 WATCH_START=$(printf '%s\n' "${watch_stat##*) }" | awk '{print $20}')
 watch_publish() {
-  [ -f "$MODDIR/hold" ] || return 0
+  [ -f "$STATE/hold" ] || return 0
   generation=$(cat "$RUN/hold.generation" 2>/dev/null) || return 0
   [ -n "$generation" ] || return 1
   [ "$generation" != "$PUBLISHED_GENERATION" ] || return 0
@@ -25,7 +25,7 @@ watch_retire() {
   # Decide handoff under the same lock as apply/stop. Release watch first so
   # the next controller can always spawn a successor after acquiring control.
   flock -n 9 || return 0
-  if [ ! -f "$MODDIR/hold" ]; then
+  if [ ! -f "$STATE/hold" ]; then
     rm -f "$RUN/watch.ready"
     flock -u 8
     exit 0
@@ -49,13 +49,13 @@ PACE_INTERVAL=10
 # independent of control.lock, including while our own recover waits for ready.
 WATCH_TICK=0
 while :; do
-  if [ ! -f "$MODDIR/hold" ]; then watch_retire; sleep 1; continue; fi
+  if [ ! -f "$STATE/hold" ]; then watch_retire; sleep 1; continue; fi
   watch_publish || exit 1
   sleep 1
   WATCH_TICK=$((WATCH_TICK+1))
   [ "$WATCH_TICK" -ge 5 ] || continue
   WATCH_TICK=0
-  [ -f "$MODDIR/hold" ] || continue
+  [ -f "$STATE/hold" ] || continue
   if [ -f "$RUN/stopping" ]; then
     watch_child stop
     continue
@@ -72,7 +72,7 @@ while :; do
   # Unknown connector state does not prove continuous disconnection.
   MISS_SINCE=0
   [ "$state" = connected ] || continue
-  set -- $(cat "$MODDIR/hold")
+  set -- $(cat "$STATE/hold")
   [ "$#" -eq 4 ] && valid_mode "$1" "$2" "$3" "$4" || exit 1
   target="$1x$2@$3"Hz
   bpp=$4
@@ -80,21 +80,15 @@ while :; do
   set -- $(read_stream "$D")
   healthy=1
   [ "$1" = "$target" ] && [ "$2" = "$bpp" ] || healthy=0
-  for kind in composer gate; do
-    found=0
-    for pid in $(pidof frida-inject); do
-      timeout 1 cat "/proc/$pid/cmdline" 2>/dev/null | tr '\000' '\n' | grep -Fxq "$MODDIR/agent/dpx_$kind.js" && found=1
-    done
-    [ "$found" -eq 1 ] || healthy=0
-  done
-  # Audit scheduling even when mode and workers are healthy. A failed audit
-  # retries after 30s and logs once per attempt, avoiding five-second spam.
+  # Audit scheduling even when mode is healthy. Ignore control lock contention (75).
   if [ "$((NOW - LAST_PACE))" -ge "$PACE_INTERVAL" ]; then
     LAST_PACE=$NOW
-    if pace_out=$(sh "$MODDIR/bin/dpxctl.sh" pace120 reconcile 8>&- 9>&-); then
+    rc=0
+    pace_out=$(sh "$MODDIR/bin/dpxctl.sh" pace120 reconcile 8>&- 9>&-) || rc=$?
+    if [ "$rc" -eq 0 ]; then
       PACE_INTERVAL=10
       [ -z "$pace_out" ] || log "$pace_out"
-    else
+    elif [ "$rc" -ne 75 ]; then
       PACE_INTERVAL=30
       log "⚠ 自动调度核验失败（30秒后重试）：$pace_out"
     fi
@@ -102,8 +96,7 @@ while :; do
   [ "$healthy" -eq 1 ] && continue
   if [ "$((NOW - LAST_FIX))" -ge 60 ]; then
     LAST_FIX=$NOW
-    # Re-resolve all display/config IDs on every recovery, including reconnects.
-    # The controller rechecks the hold marker under its own exclusive lock.
+    # Re-resolve target under controller's exclusive lock.
     watch_child recover
   fi
 done

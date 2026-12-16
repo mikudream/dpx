@@ -7,7 +7,7 @@ fixture=$(mktemp -d "$PWD/test-lifecycle.XXXXXX")
 watch_pid=
 trap '[[ -z $watch_pid ]] || kill "$watch_pid" 2>/dev/null || :; rm -rf "$fixture"' EXIT
 cp -r src "$fixture/module"
-export MODDIR="$fixture/module" RUN="$fixture/module/.runtime"
+export MODDIR="$fixture/module" STATE="$fixture/module" RUN="$fixture/module/.runtime"
 mkdir -p "$RUN" "$fixture/bin" "$fixture/drm"
 # Load actual controller functions without dispatching an Android command.
 awk 'NR>3 {if ($0=="case \"$1\" in") exit; print}' src/bin/dpxctl.sh > "$fixture/functions"
@@ -15,37 +15,25 @@ source "$fixture/functions"
 log() { echo "$*"; }
 update_desc() { :; }
 connector_status() { echo connected; }
-# Exercise the real engine stop: a live unacknowledged injector must survive.
-(
-  injector_pids() { echo "$$"; }
-  stopped_ack() { return 1; }
-  setprop() { :; }
-  getprop() { echo stop-test; }
-  sleep() { :; }
-  kill() { touch "$fixture/unsafe-kill"; }
-  if stop_engine > "$fixture/engine-out"; then exit 1; fi
-  [[ ! -e $fixture/unsafe-kill ]]
-)
-echo 'PASS unacknowledged injection hosts are never killed'
 export LIFE_FIXTURE="$fixture"
 cat > "$MODDIR/bin/pace120.sh" <<'EOF'
 #!/bin/sh
 echo pace >> "$LIFE_FIXTURE/calls"
 [ ! -f "$LIFE_FIXTURE/pace-fail" ]
 EOF
-stop_engine() { echo engine >> "$fixture/calls"; [[ ! -f $fixture/engine-fail ]]; }
+set_hdmi_cfg() { echo hdmi >> "$fixture/calls"; [[ ! -f $fixture/hdmi-fail ]]; }
 restore_bpp() { echo bpp >> "$fixture/calls"; [[ ! -f $fixture/bpp-fail ]] || return 1; rm -f "$RUN/original_bpp"; }
 printf '2560 1440 120 24\n' > "$MODDIR/hold"
 echo 24 > "$RUN/original_bpp"
-touch "$RUN/pace120.owner" "$fixture/pace-fail" "$fixture/engine-fail" "$fixture/bpp-fail"
+touch "$RUN/pace120.owner" "$fixture/pace-fail" "$fixture/hdmi-fail" "$fixture/bpp-fail"
 if cmd_stop > "$fixture/out"; then echo 'partial stop reported success'; exit 1; fi
-[[ $(cat "$fixture/calls") == $'pace\nengine\nbpp' ]]
+[[ $(cat "$fixture/calls") == $'pace\nhdmi\nbpp' ]]
 [[ -f $MODDIR/hold && -f $RUN/stopping && -f $RUN/pace120.owner && -f $RUN/original_bpp ]]
-! grep -q '已停止（已摘钩）' "$fixture/out"
-rm "$fixture/pace-fail" "$fixture/engine-fail" "$fixture/bpp-fail"
+! grep -q '已停止（已撤销覆盖' "$fixture/out"
+rm "$fixture/pace-fail" "$fixture/hdmi-fail" "$fixture/bpp-fail"
 cmd_stop
 [[ ! -f $MODDIR/hold && ! -f $RUN/stopping && ! -f $RUN/original_bpp ]]
-echo 'PASS independent stop cleanup and retry markers'
+echo 'PASS zero-injection independent stop cleanup and retry markers'
 # No child, or a stale PID/start record, must never count as a ready watch.
 setsid() { :; }
 sleep() { :; }

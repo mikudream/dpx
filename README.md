@@ -1,120 +1,137 @@
 # 外接屏幕高刷解锁（DPX）
 
-针对已验证的 Redmi / HyperOS 固件，控制 Android 外接显示器的分辨率、刷新率和位深，并提供外屏任意档位保持期间默认启用的内屏 120Hz 调度绕行。
+面向已验证 Redmi / HyperOS 设备的实验性 Root 工具：在 Android 外接显示器上选择分辨率、刷新率和 8/10bit 位深，保持目标模式，并为复现到的内容帧率减半问题提供可关闭的调度绕行。
 
-**版本 1.1 · Root 模块 · 实验性发布**
+**当前源码版本：2.0（versionCode 200）** · 独立 App 预览 · Root required
 
 作者显示：**月见里幽瞳、DeepSeekFlash、GPT-6.1-sol**。
 
 [下载发布包](https://github.com/mikudream/dpx/releases) · [测试与限制](docs/VALIDATION.md) · [致谢与第三方声明](THIRD_PARTY_NOTICES.md)
 
-## 目前实际支持到哪里
+> 2.0 是实验性分支。公开状态以本说明和 `docs/VALIDATION.md` 为准；1.0 / 1.1 已发布版本保留在历史标签中，使用 Frida 注入，不等同于 2.0 的实现。
 
-| 项目 | 当前范围 |
+## 先看适用范围
+
+| 项目 | 当前情况 |
 |---|---|
-| 已验证设备 | Redmi K90 Pro Max，代号 `myron` |
-| 已验证固件 | Android 17 / HyperOS `OS4.0.6.0.XPMCNXM` |
-| 显示器 | ViewSonic VX2758-2K-PRO |
-| 链路样本 | 扩展坞 DP 4 lane × 5400 Mbps，HDMI 输出样本 |
-| Root 管理器 | 实机使用 KernelSU；没有完成所有其他管理器的安装验收 |
-| 扩展显示 | 测过镜像、ExtBridge 虚拟扩展显示；不代表所有版本与拓扑 |
+| 实测设备 | Redmi K90 Pro Max，代号 `myron` |
+| 实测固件 | Android 17 / HyperOS `OS4.0.6.0.XPMCNXM` |
+| 实测显示器 | ViewSonic VX2758-2K-PRO |
+| 实机 Root | KernelSU；其他 Root 管理器未完整验收 |
+| 模式切换已验证 | 2560×1440@120Hz/30bpp、2560×1440@144Hz/24bpp |
+| 调度绕行 | SF 指纹核验仍限定已知固件；已复现内容减半是特定设备/固件上的现象 |
+| 独立 App | 最低 SDK 31，已安装；完整 Root 授权后的操作链尚待补验 |
 
-固件指纹、原生符号与对象偏移存在严格限制。**不是面向所有 Android、所有小米或所有高通设备的通用解锁模块。** 不匹配的系统可能直接拒绝工作。不要通过删除核验来强行适配其他固件。
+**不是通用 Android 高刷工具。** 不保证适用于其他机型、Android 版本、SoC、扩展坞、显示器或全部应用，也不保证各种娱乐、游戏和反作弊场景。2.0 不再校验模式切换的固件指纹来阻止调用，只检查所需节点是否可写；这降低了适配门槛，也意味着在未经验证的设备上尝试可能失败或扰动显示，建议先备份、准备重启恢复手段。
 
-## 功能
+## 2.0 的变化
 
-- 根据实际 DP 链路与 EDID 选择档位；默认先保分辨率，再选刷新率。
-- WebUI 手动选择分辨率、刷新率和 8bit / 10bit 档位。
-- 切换结果同时核对当前请求、HWC config 与 DRM 实际输出，成功后进入保持。
-- 短时重连尝试恢复目标；连续确认断开至少 30 秒后尝试停止、摘钩和撤销调度覆盖。
-- 外屏任意档位保持期间默认启用内屏 120Hz 调度绕行（可手动撤销暂停本次或关闭自动偏好）。
-- WebUI 独立显示实际状态和偏好；提供诊断、原始读数与错误输出。
-- 最新代码加入守护就绪握手、独立清理和网页命令超时后的只读重查。
+### 不再注入 Frida
 
-## 为什么显示 120Hz，内容却只有约 60fps
+1.x 通过 Frida 注入 SurfaceFlinger 与厂商 composer，再调用内部显示模式接口。2.0 删除了 `frida-inject` 和两个 agent，改用本机已验证的高通 HAL 属性路径：
 
-本机复现过：DRM 与 SF 模式仍为 120Hz，预测周期约 8.33ms，但软件 `VSYNC-app`、`VSYNC-sf` 以及多个系统界面的图层帧节奏约 16.67ms。锁屏亮屏和外屏成为调度主屏与此相关；ExtBridge 不是复现的必要条件。
+1. 写 `drm_dp/max_bpp` 设置最大位深；
+2. 写 `vendor.display.hdmi_cfg_idx`（`W:H:Hz`）选择输出模式；
+3. 写 `drm_dp/hpd` 执行软断开重连；
+4. 通过 DRM 实际码流核对分辨率、刷新率和位深。
 
-本模块的绕行使用已核验的 SurfaceFlinger AIDL 调试接口，**临时指定内屏作为调度主屏**。固定物理外屏 120Hz 的开关对照中，应用/合成派发由约 16.67ms 恢复到约 8.33ms；撤销后问题重现。ExtBridge 开启时，内屏和虚拟扩展屏上的测试动画也有同样改善，用户确认流畅度恢复。
+包内不再附带注入器，ZIP 体积约 24KB、14 个条目。**零 Frida 注入不代表零特权操作**：模式选择仍依赖厂商私有属性，调度绕行仍使用 SurfaceFlinger AIDL 调试调用。它可能帮助降低特定注入检测风险，但不能保证绕过 Root、ADB 或其他反作弊检测。
 
-这是针对验证环境的**绕行**，没有直接修复厂商 timeline 算法，不修改 DMD 投票，不注入 `system_server`。面板刷新率、SF 上报、虚拟屏标称刷新率都不是应用实际 FPS。上述结果也不代表所有游戏稳定满帧。
+软 HPD 会短暂断开外接显示（项目记录约 1 秒），期间可能黑屏、重排显示或打断正在显示的内容。它也不是所有扩展坞都支持的无感切换方式。
+
+### 调度绕行适用范围扩大
+
+从 1.1 起，绕行偏好默认开启，并适用于**任意实际匹配保持目标的档位**，不再只限 120Hz；仍不会开机自动切档。守护只在偏好开启、存在匹配保持、外屏已连接且用户未暂停自动应用时尝试恢复内屏调度。
+
+这仍是对厂商时间线行为的绕行，不是根因修复。**指定内屏（最高120Hz）为调度主屏后，144Hz外屏的物理输出仍可保持144Hz，但内容节奏可能最多约120fps。** 60/100Hz 下绕行实际效果、全部游戏体验与功耗尚未完整验证。可在 WebUI 暂停本次自动应用，或关闭自动偏好。
+
+### 独立 App 预览
+
+新增 `app/` 与 `build_app.py`，生成独立的 `io.dpx.display` APK。它内置零注入脚本与 WebUI，通过 `su` 将脚本同步到 `/data/adb/dpx/app/`，再以 `ksu` 桥调用，适合不想把整个功能只放模块目录的使用方式。
+
+App 使用独立签名。当前仓库**不包含签名私钥或密码**，自行构建需要提供自己的 keystore；不同签名不能直接覆盖官方 APK 安装。首次使用需要在 KernelSU / Magisk 中为本 App 授权 Root，否则会显示权限提示。已记录安装与启动成功，但完整授权后独立运行仍需实机验收；模块仍提供开机早期 vendor 属性设置，两者配合效果更完整。
+
+### 状态目录
+
+模块与 App 使用共享的 `/data/adb/dpx` 保存偏好和运行时状态；旧的模块目录偏好会在启动脚本中尝试迁移。日志和状态不随源码仓库发布。
 
 ## 使用
 
-1. 从 Releases 下载 `dpx_v1.1.zip`，通过模块管理器安装并正常重启。
-2. 接上显示器。在模块点击“执行”自动选档，或打开 WebUI 手动选择。
-3. 任意档位保持成功后默认启用内屏 120Hz 调度绕行；可在 WebUI 手动撤销（暂停本次保持）或关闭自动偏好。
-4. 不使用时停止保持，或按需要撤销绕行。
-
-| 行为 | 说明 |
-|---|---|
-| 自动偏好默认开启 | 任意档位保持（60/100/120/144Hz 等）且实际码流匹配即自动应用 |
-| 用户关闭偏好后 | 写入 `0` 并撤销当前覆盖，重启后保持关闭，不再自动应用 |
-| 手动撤销 | 恢复自动调度，暂停本次保持的自动应用，避免守护立即重开 |
-| 恢复自动应用 | 新的用户切档、手动开启或重新开启偏好；后台恢复原目标不解除暂停 |
-| 换档、停止 | 尝试撤销本模块覆盖 |
-| 重启 | 偏好保留，但不自动启动保持、不自动切档；等用户主动执行后再应用 |
-| 守护恢复 | 偏好开启且符合条件时核验并恢复丢失覆盖；不接管其他覆盖 |
-
-日志位于 `/data/adb/modules/dpx/.runtime/`。正常清理失败会保留可重试记录并返回错误，不应把错误提示忽略后认作已停止。
+1. 确认设备与风险承受范围。**1.x → 2.0 属于切换实现方式，建议保留旧版回退包、备份并在可重启的测试环境使用。**
+2. 从 Releases 下载 `dpx_v2.0.zip`，在 KernelSU（已实测；其他管理器未完整验收）安装并正常重启。也可下载 `dpx_v2.0.apk` 并授予 Root 后作为独立前端使用。
+3. 接上显示器，在 WebUI 选择档位并“切换参数”，或由模块“执行”自动按链路/EDID选档。
+4. 需要时在 WebUI 查看或调整自动调度偏好、暂停本次绕行，或停止保持。停止会尝试撤销调度、清除 `vendor.display.hdmi_cfg_idx` 并恢复原 `max_bpp`。
 
 ```sh
-# 指定档位并保持，24=8bit，30=10bit
+# 指定档位并保持（W H Hz BPP，24=8bit，30=10bit）
 sh /data/adb/modules/dpx/bin/dpxctl.sh apply 2560 1440 120 24
 
-# 自动偏好
-sh /data/adb/modules/dpx/bin/dpxctl.sh pace120 preference on
+# 自动调度偏好（默认开启；可显式关闭）
 sh /data/adb/modules/dpx/bin/dpxctl.sh pace120 preference off
+sh /data/adb/modules/dpx/bin/dpxctl.sh pace120 preference on
 
-# 手动绕行与查询
+# 手动绕行与只读状态
 sh /data/adb/modules/dpx/bin/dpxctl.sh pace120 on
 sh /data/adb/modules/dpx/bin/dpxctl.sh pace120 off
 sh /data/adb/modules/dpx/bin/dpxctl.sh pace120 status
-
-# 自检与停止
 sh /data/adb/modules/dpx/bin/dpxctl.sh selfcheck
+
+# 停止保持并尝试清理
 sh /data/adb/modules/dpx/action.sh stop
 ```
 
-## 当前发布状态与限制
+WebUI 中“手动撤销”会暂停当前保持的自动应用，避免守护立刻重开；新的用户切档或重新偏好开启可解除暂停。停止、断屏自动清理、换档、重试与状态显示的具体行为见 [验证说明](docs/VALIDATION.md)。
 
-**1.1 在 1.0 基础上将内屏 120Hz 调度绕行放开至外屏任意保持档位并默认开启，仍不代表已经完成所有实机稳定性验收。** 当前对外版本为 `1.1`，内部 `versionCode=110`，模块 ID 保持 `dpx`。外屏高于 120Hz 时内容节奏以内屏 120Hz 为准，且 60/100/144Hz 档位的绕行效果尚未实机验收。
+## 目前的缺陷与限制
 
-- 基础 120/144Hz、24/30bpp 切换、绕行对照、一次跨锁屏解锁、自动恢复及真实长短拔插已在开发期间验证。
-- 最新守护握手/独立清理修复通过本地故障回归与 Android 独立目录的真实锁交接测试；尚未以本次 1.0 完整安装重做显示切换、拔屏与真实 WebUI 全流程。
-- 10bit 的 DRM bpp 读数不等于显示器端 RGB/4:4:4 确认。HDMI 像素时钟上限默认是估算配置，不是扩展坞自动识别结果。
-- 不支持多物理外屏、自动跨固件偏移适配或未知 SoC。
-- 自动偏好保存在模块目录；跨重启已覆盖设计与测试，跨模块安装升级的配置迁移仍需完善。
-- 建议正常重启升级。旧开发版 owner 记录的无重启热迁移尚未实现。
+- `vendor.display.hdmi_cfg_idx` 是厂商内部属性，2.0 的模式切换只在已验证设备上实测；写入成功必须再以 DRM 实际码流确认。不要在未知固件上反复触发 HPD。
+- 旧开发版的 owner 格式热替换、部分配置跨升级迁移仍有限制；优先正常重启升级，不要把任意目录的旧状态直接当作新格式覆盖记录。
+- 输出受 EDID、DP 带宽、扩展坞和像素时钟假设影响。默认扩展坞上限是估算配置，不是自动识别/认证；10bit 的 DRM bpp 读数不等于显示器端 RGB/4:4:4 确认。
+- 尚未完成：正式 2.0 包的独立 App 全 Root 流程、长时间游戏/视频、ExtBridge 与所有换档组合、能耗、全部亮灭屏次数，以及 60/100Hz 调度绕行实机覆盖。
+- 不提供防检测/隐藏 Root 功能，也不对系统稳定性、数据损失、账号风险或硬件兼容性作保证。详见 [VALIDATION](docs/VALIDATION.md)。
 
-模块会向 SurfaceFlinger 和厂商 composer 注入 Frida agent，属于底层显示实验。可能影响系统稳定性、功耗及对 Root/注入敏感的应用；没有验证所有反作弊或游戏环境，也不提供隐藏注入或绕过检测功能。先保留回退包，并在可恢复的测试环境使用。
+## 致谢与思路来源
 
-## 思路来源与致谢
+特别感谢用户指定的参考：
 
-特别感谢用户指定的思路参考：
+- [Kimuinaii/OPlusAutoHR](https://github.com/Kimuinaii/OPlusAutoHR) — [Releases](https://github.com/Kimuinaii/OPlusAutoHR/releases)，Source Available 非商业许可。
+- 酷安 **苦力小怕** 的 [《米欧真加投屏高刷设置模块》](https://www.coolapk.com/feed/73477243)。原帖署名包括 Kimu、苦力小怕、念来过倒别你叫和 ChatGPT。
 
-- **[Kimuinaii/OPlusAutoHR](https://github.com/Kimuinaii/OPlusAutoHR)** — [Releases](https://github.com/Kimuinaii/OPlusAutoHR/releases)。
-- 酷安 **苦力小怕** 的 **[《米欧真加投屏高刷设置模块》](https://www.coolapk.com/feed/73477243)**。该帖列出的作者包括 Kimu、苦力小怕、念来过倒别你叫和 ChatGPT；具体署名以原项目、原帖为准。
+这些项目启发了物理输出、HWC/SF 模式与内容调度分层的排查思路。本仓库是本机固件上的独立实现与研究记录，**不是 OPlusAutoHR 官方版本**，不宣称复制了其全部方案或具备同等通用兼容性。其许可与来源详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
-这些资料对“区分物理输出刷新率、HWC/SF 模式和实际内容调度”“使用显示内部接口同步模式”“关注 HyperOS pacesetter 行为”的研究方向提供了启发。本仓库按本机 Android 17 / HyperOS 固件进行实现与收敛，**不是 OPlusAutoHR 官方版本，也不继承其通用兼容性承诺**。OPlusAutoHR 采用 Source Available 非商业许可，不能将其误标为 MIT 等宽松许可证；许可文本与链接见第三方声明。
+同时感谢用户提供的最初 DPX v2.0 原包（原署名 **Eta**）及开发过程中的真机测试。1.x 曾包含 Frida，已由本仓库的早期标签与历史记录保留其许可归属；**2.0 当前源码和包不再包含 Frida、frida-inject 或相关 agent**。
 
-还感谢：
+## 本地构建与测试
 
-- 用户提供的原始 DPX v2.0 包，原署名 **Eta**。本项目是在该包基础上审查、修订与实机验证，保留此来源说明。
-- [Frida](https://frida.re/) 提供动态插桩工具；仓库附带的 `frida-inject` 继承自原始包，不是本项目自行实现的注入器。
-- Perfetto / Trace Processor 用于开发期帧时间和 VSync 分析。
+需要 Python 3、Bash、Node.js（测试用）和 Android 构建工具。模块打包只用 Python 标准库：
 
-本仓库发布的是源码可查看的工程；未为来源不明或未核验的部分擅自授予新的统一宽松许可。第三方组件遵循各自条款，详情见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+```sh
+python package.py
+```
 
-## 构建与测试
+会生成 `dist/dpx_v2.0.zip`，校验 14 个条目、LF、权限、版本及零注入布局。
+
+构建 APK 需要设置 JDK、Android SDK 和本地签名变量；仓库不包含默认密码与私钥：
+
+```sh
+export JAVA_HOME=/path/to/jdk
+export ANDROID_HOME=/path/to/android-sdk
+export DPX_KEYSTORE=/secure/path/to/local.jks
+export DPX_KEY_ALIAS=dpx
+export DPX_STORE_PASSWORD='your-store-password'
+export DPX_KEY_PASSWORD='your-key-password'
+python build_app.py
+```
+
+`DPX_BUILD_TOOLS`、`DPX_ANDROID_JAR` 可覆盖默认的 Build-Tools 35.0.0 与 Android 36 平台路径。APK 源为 Java 11 兼容字节码，目标 SDK 35，minSdk 31。生成的产物与代码改动可能影响签名哈希，不应当作与其他维护者一致的发布签名。
+
+测试命令：
 
 ```sh
 bash tests.sh
 bash test-auto.sh
 bash test-lifecycle.sh
-node --test test-agents.cjs
 node test-web.cjs
-python package.py
 ```
 
-需要 Python 3、Node.js 和 Bash/常用 POSIX 工具；Android 专属行为通过 mock 测试，Linux 可运行真实 flock 分支。Windows Git Bash 会明确跳过依赖 Linux `/proc` 的并发分支。`package.py` 使用标准库生成 `dist/dpx_v1.1.zip` 并核验结构、权限、版本和注入器哈希。发布包不含开发期手机日志、转储或备份。
+2.0 删除 agent 后，旧的 Frida agent 协议测试不再适用，已从当前树移除；1.x 的历史测试可在历史标签查看。测试覆盖的是脚本逻辑、状态机、清理、网页交互和对 Android 行为的模拟，不等同于实机全流程（见验证文档）。发布账本不含手机转储、日志或备份。

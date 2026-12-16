@@ -2,7 +2,7 @@
 # Isolate only this worker from the manager application's freezer hierarchy.
 # Never change the freeze state of the app cgroup or migrate its other tasks.
 case "$1" in
-  */bin/frida-inject|*/bin/holdwatch.sh) ;;
+  */bin/holdwatch.sh) ;;
   *) exit 2 ;;
 esac
 mountpoint=$(awk '$3=="cgroup2" {print $2; exit}' /proc/mounts)

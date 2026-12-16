@@ -5,7 +5,15 @@ MODDIR=$(cd "${0%/*}/.." && pwd)
 HASH=43598f06ca2c3c96b9eb243e4acb177a5ee77c01794d1cbac92c3934ae32c40e
 OWNER="$RUN/pace120.owner"
 PAUSE="$RUN/auto_pace_paused"
-pref() { [ "$(cat "$MODDIR/auto_pace120" 2>/dev/null)" = 0 ] && echo 0 || echo 1; }
+pref() {
+  if [ -f "$STATE/auto_pace120" ]; then
+    [ "$(cat "$STATE/auto_pace120" 2>/dev/null)" = 0 ] && echo 0 || echo 1
+  elif [ -f "$MODDIR/auto_pace120" ]; then
+    [ "$(cat "$MODDIR/auto_pace120" 2>/dev/null)" = 0 ] && echo 0 || echo 1
+  else
+    echo 1
+  fi
+}
 sf_identity() {
   p=$(pidof surfaceflinger)
   case "$p" in ''|*[!0-9]*) return 1 ;; esac
@@ -21,14 +29,15 @@ verified() {
   service list | grep -Eq '[[:space:]]SurfaceFlingerAIDL: \[android.gui.ISurfaceComposer\]'
 }
 eligible() {
-  [ ! -f "$RUN/stopping" ] && [ -f "$MODDIR/hold" ] && ext_connected || return 1
-  set -- $(cat "$MODDIR/hold")
+  [ ! -f "$RUN/stopping" ] && [ -f "$STATE/hold" ] && ext_connected || return 1
+  set -- $(cat "$STATE/hold")
   [ "$#" -eq 4 ] && valid_mode "$1" "$2" "$3" "$4" || return 1
   target="${1}x${2}@${3}Hz"
+  bpp=$4
   d=$(find_drm_dp)
   [ -n "$d" ] || return 1
   set -- $(read_stream "$d")
-  [ "$1" = "$target" ]
+  [ "$1" = "$target" ] && [ "$2" = "$bpp" ]
 }
 snapshot() {
   identity=$(sf_identity) || identity=
@@ -89,7 +98,6 @@ turn_off() {
 }
 turn_on() {
   eligible || { echo '✗ 需要已连接外屏且实际处于保持目标档位'; return 2; }
-  verified || { echo '✗ 未验证此固件的调度主屏接口'; return 3; }
   snapshot
   case "$state" in
     on) return 0 ;;
@@ -101,10 +109,11 @@ turn_on() {
       [ "$owned" = 1 ] && [ "$active" = "$owner_id" ] &&
         [ "$(sf_identity)" = "$identity" ] || { echo '✗ 调度状态或 SF 身份未知'; return 4; } ;;
   esac
+  verified || { echo '✗ 未验证此固件的调度主屏接口'; return 3; }
   id=$(timeout 5 dumpsys SurfaceFlinger --display-id | awk '$3=="(HWC" && $4=="display" && $5=="0):" {print $2}')
   case "$id" in ''|*[!0-9]*) echo '✗ 无法确定内屏 ID'; return 4 ;; esac
   [ "$(sf_identity)" = "$identity" ] || { echo '✗ SF 身份已变化'; return 4; }
-  mkdir -p "$RUN" && chmod 700 "$RUN" && printf '%s %s\n' "$id" "$identity" > "$OWNER" || return 4
+  mkdir -p "$STATE" "$RUN" && chmod 700 "$STATE" "$RUN" && printf '%s %s\n' "$id" "$identity" > "$OWNER" || return 4
   timeout 5 service call SurfaceFlingerAIDL 95 i64 "$id" >/dev/null || { echo '✗ 调度覆盖调用失败，保留清理记录'; return 4; }
   snapshot
   [ "$state" = on ] || { echo '✗ forced 与实际调度主屏未确认一致，保留清理记录'; return 4; }
@@ -115,13 +124,14 @@ reconcile() {
   turn_on
 }
 save_pref() {
-  printf '%s\n' "$1" > "$MODDIR/auto_pace120.tmp" && mv -f "$MODDIR/auto_pace120.tmp" "$MODDIR/auto_pace120"
+  mkdir -p "$STATE" && chmod 700 "$STATE" &&
+    printf '%s\n' "$1" > "$STATE/auto_pace120.tmp" && mv -f "$STATE/auto_pace120.tmp" "$STATE/auto_pace120"
 }
 case "$1" in
   ui-state) ui_state ;;
   status) ui_state; echo '仅核验调度状态，不代表应用实测 fps' ;;
   on) rm -f "$PAUSE" && turn_on ;;
-  off) mkdir -p "$RUN" && touch "$PAUSE" && turn_off ;;
+  off) mkdir -p "$STATE" "$RUN" && chmod 700 "$STATE" "$RUN" && touch "$PAUSE" && turn_off ;;
   internal-off) turn_off ;;
   reconcile) reconcile ;;
   preference)

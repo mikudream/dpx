@@ -15,6 +15,8 @@ printf 'connected\n' > "$fixture/status"
 printf '2560 1440 120 24\n' > "$mod/hold"
 printf '2560x1440@120Hz 24\n' > "$fixture/stream"
 printf '24\n' > "$fixture/drm/max_bpp"
+: > "$fixture/drm/hpd"
+chmod u+w "$fixture/drm/max_bpp" "$fixture/drm/hpd"
 cat >> "$mod/common.sh" <<'EOF'
 firmware_ok() { return 0; }
 connector_status() { cat "$AUTO_FIXTURE/status"; }
@@ -27,7 +29,6 @@ EOF
 cat > "$fixture/bin/pidof" <<'EOF'
 #!/usr/bin/env bash
 [[ $1 != surfaceflinger ]] || { echo "$AUTO_SF_PID"; exit 0; }
-[[ $1 != frida-inject || ! -f $AUTO_FIXTURE/workers ]] || echo '9001'
 EOF
 cat > "$fixture/bin/dumpsys" <<'EOF'
 #!/usr/bin/env bash
@@ -141,7 +142,14 @@ echo '2560x1440@144Hz 24' > "$fixture/stream"; ctl reconcile
 [[ $(calls) == $((n+1)) && $(state) == '#PACE120 on 0 1 1 0' ]]
 echo '1920 1080 60 24' > "$mod/hold"; echo '1920x1080@60Hz 24' > "$fixture/stream"; ctl reconcile
 [[ $(calls) == $((n+1)) && $(state) == '#PACE120 on 0 1 1 0' ]]
+echo '2560 1440 120 30' > "$mod/hold"; ctl reconcile   # bpp mismatch (stream 24 vs hold 30)
+[[ $(calls) == $((n+1)) && $(state) == '#PACE120 on 0 1 1 0' ]]
+ctl off
+n=$(calls)
+echo '2560 1440 120 30' > "$mod/hold"; ctl reconcile
+[[ $(calls) == "$n" ]]
 echo '2560 1440 120 24' > "$mod/hold"; echo '2560x1440@120Hz 24' > "$fixture/stream"
+rm -f "$mod/.runtime/auto_pace_paused"
 ctl reconcile
 # Stop removes owned override and hold without disabling preference or pausing.
 sh "$mod/bin/dpxctl.sh" stop
@@ -149,7 +157,7 @@ sh "$mod/bin/dpxctl.sh" stop
 [[ ! -e $mod/hold && ! -e $mod/.runtime/pace120.owner && ! -e $mod/.runtime/auto_pace_paused ]]
 # Successful display apply must survive an automatic scheduling failure. Only
 # Android mode/injection boundary functions are replaced in the copied module.
-awk '/^case "\$1" in$/ {print "resolve_target() { PHYS=2; HWC=1; SFMODE=1; CFG=1; SF_HZ=120; }"; print "start_engine() { return 0; }"; print "request_apply() { return 0; }"; print "ensure_watch() { return 0; }"} {print}' "$mod/bin/dpxctl.sh" > "$fixture/controller"
+awk '/^case "\$1" in$/ {print "request_apply() { return 0; }"; print "ensure_watch() { return 0; }"} {print}' "$mod/bin/dpxctl.sh" > "$fixture/controller"
 mv "$fixture/controller" "$mod/bin/dpxctl.sh"
 # Avoid starting a real background watcher for this isolated apply.
 cat > "$fixture/bin/setsid" <<'EOF'
@@ -175,11 +183,6 @@ sh "$mod/post-fs-data.sh"
 # Simulated clock advances one second per watch poll; no device or real waiting.
 echo '2560 1440 120 24' > "$mod/hold"
 echo nullopt > "$fixture/forced"; echo 2 > "$fixture/actual"
-touch "$fixture/workers"
-cat > "$fixture/bin/cat" <<'EOF'
-#!/usr/bin/env bash
-if [[ $1 == /proc/9001/cmdline ]]; then printf '%s\0%s\0' "$AUTO_MOD/agent/dpx_composer.js" "$AUTO_MOD/agent/dpx_gate.js"; else /usr/bin/cat "$@"; fi
-EOF
 cat > "$fixture/bin/sleep" <<'EOF'
 #!/usr/bin/env bash
 n=$(/usr/bin/cat "$AUTO_FIXTURE/clock"); echo "$((n+1))" > "$AUTO_FIXTURE/clock"

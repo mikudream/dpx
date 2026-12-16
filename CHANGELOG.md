@@ -1,5 +1,15 @@
 # 更新记录
 
+## 2.0 — 零注入实现与独立 App（预览）
+
+- 移除 `frida-inject` 与两个 Frida agent；模块 ZIP 变为 14 条目、约 24KB。
+- 用 `vendor.display.hdmi_cfg_idx`、`drm_dp/max_bpp` 与软 HPD 重握手切档，以 DRM 实际输出确认结果。
+- 保持纯 Binder 的内屏调度绕行；沿用1.1的任意保持档位默认偏好（显式关闭可保留）。
+- 新增 `/data/adb/dpx` 共享状态目录、旧偏好迁移与外屏节点回退查找。
+- 新增 `app/`、独立签名构建脚本与 `io.dpx.display` APK 预览；内置脚本与 WebUI，需要 Root 授权。
+- 公开树移除已不适用且会失败的旧 agent 测试；当前树不附带签名私钥。
+- 已知限制：软 HPD 短暂断连、仅高通及可写节点设备；独立 App 完整 Root 流程与若干档位/长时场景待验收。
+
 ## 1.1 — 全档位内屏调度绕行
 
 对外版本 `1.1`，`versionCode=110`，模块 ID 保持 `dpx`。

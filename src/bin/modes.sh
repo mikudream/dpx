@@ -14,7 +14,7 @@ cur=$1; bpp=$2
 pref=$(read_pref)
 echo "#LINK $ln $((lr / 100)) $bw $((cap24 / 1000)) $((cap30 / 1000)) $bpp $pref"
 echo "#CURRENT $cur $bpp"
-if [ -f "$MODDIR/hold" ]; then echo '#HOLD on'; else echo '#HOLD off'; fi
+if [ -f "$STATE/hold" ]; then echo '#HOLD on'; else echo '#HOLD off'; fi
 edid_modes "$D" | awk -v a="$cap24" -v b="$cap30" -v cur="$cur" -v depth="$bpp" '
   {for(i=24;i<=30;i+=6) printf "#MODE %d %d %d %d %d %d %d\n",$1,$2,$3,$4,i,($4<=(i==24?a:b)),(i==depth && ($1 "x" $2 "@" $3 "Hz")==cur)}' |
   sort -k8,8nr -k2,2nr -k3,3nr -k4,4nr -k6,6n
