@@ -7,6 +7,7 @@
 - 移除 Frida 注入器和 agent，改用高通显示属性、`max_bpp` 与软 HPD 重握手切换外屏模式，并由 DRM 实际输出核验。
 - 调度绕行继续使用 SurfaceFlinger AIDL 调试调用；自动偏好默认开启，适用于任意实际匹配保持目标的档位，可关闭或暂停。高于内屏刷新率的档位，内容节奏仍可能以内屏 120Hz 为上限。
 - 新增独立 App 预览 `io.dpx.display`，内置零注入脚本与 WebUI，需要另外由 KernelSU / Magisk 授权 Root。模块与 App 共用 `/data/adb/dpx` 状态目录。
+- WebUI 与独立 App 模式列表对齐 NativeDesk：提供位深分段 Tab、分辨率卡片与标签、4 列刷新率网格、超预算禁用标记以及 `<720p` 低分辨率折叠。
 - 模块 ZIP 只含 14 个条目，不再携带 frida-inject 或签名私钥。
 
 ## 验证与风险
@@ -24,8 +25,8 @@
 SHA-256：
 
 ```text
-0e196c7b78dff21d5efd877700eb0bc499a9ee26358b7b3b4104d0bc36bb918f  dpx_v2.0.zip
-915865ce3fb6a0fa848aec272e492ce5841606adf2ecfc038fe67956d934d508  dpx_v2.0.apk
+48277ce3987a752ee0c8147a0c2751fdd6e718af76124196304896d538c3b177  dpx_v2.0.zip
+a0976a09b85178a9537acdb94ab86802224e8b9ea7102ec00f776532ffe35926  dpx_v2.0.apk
 ```
 
 思路参考：[OPlusAutoHR](https://github.com/Kimuinaii/OPlusAutoHR/releases) 与[酷安原帖](https://www.coolapk.com/feed/73477243)。原始 DPX 包来源及第三方声明见仓库 THIRD_PARTY_NOTICES.md。

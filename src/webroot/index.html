@@ -5,71 +5,86 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>外接屏幕高刷解锁</title>
 <style>
-  :root{color-scheme:light dark;--bg:#fff;--card:#f8f9fb;--text:#1b1f24;--muted:#626b78;--line:#d6dae1;--select:#eaf1fe}
-  @media(prefers-color-scheme:dark){:root{--bg:#13171d;--card:#1c222b;--text:#eef2f8;--muted:#adb7c5;--line:#455161;--select:#203a61}}
-  body{max-width:720px;margin-inline:auto!important;background:var(--bg)!important;color:var(--text)!important}
-  .card{background:var(--card)!important;border-color:var(--line)!important}
-  .k,.sub,.note,.m .d,.ghead{color:var(--muted)!important}
-  .v,td.r{color:var(--text)!important}
-  button{background:var(--bg)!important;color:var(--text)!important;border-color:var(--line)!important;cursor:pointer;min-height:44px}
-  button.primary{background:#2f6fed!important;color:#fff!important}
-  button:disabled{cursor:default}
-  button:focus-visible,summary:focus-visible{outline:3px solid #649cff;outline-offset:3px}
-  .item.sel{background:var(--select)!important}
-  .mode-button{width:100%;border:0!important;background:transparent!important;display:flex;align-items:center;gap:10px;text-align:left;padding:0;min-height:44px}
-  .mode-button .m{display:block}.m .t,.m .d{display:block}
-  .more button{width:100%;font-size:12px;color:#4385fa!important}
-  summary{cursor:pointer;min-height:32px;font-weight:600}
+  :root{
+    color-scheme:light dark;
+    --bg:#ffffff;--card:#f8f9fb;--text:#1b1f24;--muted:#626b78;--line:#d6dae1;
+    --select:#eaf1fe;--accent:#0d84ff;--accent-text:#0d84ff;--purple:#9333ea;
+    --res-bg:#f5f7fa;--res-active:#eef6ff;--res-stroke:rgba(15,23,42,.09);--res-active-stroke:rgba(13,132,255,.6);
+    --tab-bg:#f1f5f9;--chip-bg:#ffffff;--chip-stroke:rgba(15,23,42,.13);--chip-over:#e8eef5;--tag-bg:#e2e8f0
+  }
+  @media(prefers-color-scheme:dark){
+    :root{
+      --bg:#13171d;--card:#1c222b;--text:#eef2f8;--muted:#adb7c5;--line:#455161;
+      --select:#203a61;--accent:#0d84ff;--accent-text:#60a5fa;--purple:#a855f7;
+      --res-bg:#262a34;--res-active:rgba(22,50,86,.28);--res-stroke:rgba(255,255,255,.12);--res-active-stroke:rgba(96,165,250,.65);
+      --tab-bg:#14171e;--chip-bg:#323746;--chip-stroke:rgba(255,255,255,.14);--chip-over:rgba(28,32,41,.4);--tag-bg:rgba(255,255,255,.14)
+    }
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{max-width:720px;margin:0 auto;padding:16px;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  h1{font-size:17px;margin:0 0 4px;font-weight:600}
   h2{font-size:14px;margin:0 0 8px}
+  .sub{color:var(--muted);font-size:12px;margin-bottom:14px}
+  .note{font-size:11px;color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+  .row{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:4px 0;font-size:13px}
+  .k{color:var(--muted)}
+  .v{color:var(--text);font-variant-numeric:tabular-nums;text-align:right;overflow-wrap:anywhere;max-width:100%}
+  .btns{display:flex;gap:8px;margin-bottom:12px}
+  button{font:inherit}
+  .btns button{flex:1;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:14px;font-weight:500;cursor:pointer;min-height:44px}
+  .btns button:active{opacity:.85}
+  .btns button.primary{background:#2f6fed;border-color:#2f6fed;color:#fff}
+  button:disabled{opacity:.45;cursor:default}
+  button:focus-visible,summary:focus-visible{outline:3px solid #649cff;outline-offset:3px}
   .hint{font-size:12px;color:var(--muted);margin:8px 0}
   .pace-actions{margin:10px 0 0}
-  pre{color:var(--muted)!important}
-  .row{flex-wrap:wrap}.v{overflow-wrap:anywhere;max-width:100%}
-  @media(max-width:380px){body{padding:12px!important}.btns{flex-wrap:wrap}.btns button{flex-basis:45%}#apply{font-size:12px}}
-  @media(prefers-reduced-motion:reduce){body.busy #spin{animation:none!important}}
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  body{margin:0;padding:16px;background:#ffffff;color:#1b1f24;font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-  h1{font-size:17px;margin:0 0 4px;font-weight:600}
-  .sub{color:#6b7280;font-size:12px;margin-bottom:14px}
-  .note{font-size:11px;color:#8b929a}
-  .card{background:#f8f9fb;border:1px solid #e4e7ec;border-radius:12px;padding:12px;margin-bottom:12px}
-  .row{display:flex;justify-content:space-between;gap:10px;padding:4px 0;font-size:13px}
-  .k{color:#6b7280}
-  .v{color:#1b1f24;font-variant-numeric:tabular-nums;text-align:right}
-  .btns{display:flex;gap:8px;margin-bottom:12px}
-  button{flex:1;padding:11px 12px;border-radius:10px;border:1px solid #d6dae1;background:#fff;color:#1b1f24;font-size:14px;font-weight:500}
-  button:active{background:#eef1f5}
-  button.primary{background:#2f6fed;border-color:#2f6fed;color:#fff}
-  button:disabled{opacity:.45}
-  .list{margin:0;padding:0;list-style:none}
-  .item{display:flex;align-items:center;gap:10px;padding:10px 8px;border-top:1px solid #e9ecf1;border-radius:8px}
-  .item:first-child{border-top:0}
-  .item.sel{background:#eaf1fe;outline:1px solid #2f6fed}
-  .m{flex:1;min-width:0}
-  .m .t{font-size:14px;font-variant-numeric:tabular-nums}
-  .m .d{font-size:11px;color:#6b7280;margin-top:2px}
-  .tag{font-size:10px;padding:2px 6px;border-radius:6px;margin-left:6px;vertical-align:middle}
-  .tag.on{background:#dcf5e3;color:#1e7a3d}
-  .ghead{display:flex;align-items:center;gap:8px;padding:12px 8px 4px;font-size:12px;color:#6b7280;border-top:1px solid #e9ecf1}
-  .ghead:first-child{border-top:0;padding-top:2px}
-  .gtag{font-size:10px;font-weight:600;padding:2px 8px;border-radius:6px;background:#eef2f8;color:#3d4a5c}
-  .gtag.b10{background:#f2ecff;color:#5b3fb8}
-  .more{list-style:none;padding:11px 8px;font-size:12px;color:#2f6fed;text-align:center;cursor:pointer;border-top:1px solid #e9ecf1}
-  .more:active{background:#eef1f5}
-  .dot{width:16px;height:16px;border-radius:50%;border:2px solid #c3c9d2;flex:0 0 auto}
-  .item.sel .dot{border-color:#2f6fed;background:#2f6fed;box-shadow:inset 0 0 0 3px #ffffff}
+  summary{cursor:pointer;min-height:32px;font-weight:600}
+  .list{margin:8px 0 0;padding:0;list-style:none}
+  .item-empty{padding:10px 4px;font-size:12px;color:var(--muted)}
+  .bit-tabs{display:flex;gap:4px;padding:4px;margin-bottom:10px;background:var(--tab-bg);border:1px solid var(--res-stroke);border-radius:11px}
+  .tab-btn{flex:1;min-width:0;min-height:34px;padding:6px 8px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tab-btn[aria-selected="true"]{background:var(--accent);color:#fff}
+  .tab-btn[data-all="1"]{flex:.85}
+  .sec-block{margin-bottom:8px}
+  .sec-block:last-child{margin-bottom:0}
+  .sec-head{display:flex;align-items:center;gap:6px;margin-bottom:7px}
+  .sec-badge{font-size:10.5px;font-weight:700;color:#fff;background:var(--accent);padding:2px 7px;border-radius:6px;flex:0 0 auto}
+  .sec-badge[data-b10="1"]{background:var(--purple)}
+  .sec-title{font-size:12.5px;font-weight:600;color:var(--text);flex:1;min-width:0}
+  .sec-meta{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .res-card{background:var(--res-bg);border:1px solid var(--res-stroke);border-radius:11px;padding:9px 10px;margin-bottom:7px}
+  .res-card[data-current="1"]{background:var(--res-active);border-color:var(--res-active-stroke)}
+  .res-top{display:flex;align-items:center;gap:7px;margin-bottom:8px}
+  .res-label{font-size:13.5px;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums}
+  .res-tag{font-size:10px;font-weight:600;color:var(--muted);background:var(--tag-bg);padding:2px 6px;border-radius:5px}
+  .res-note{margin-left:auto;font-size:10.5px;color:var(--muted);white-space:nowrap}
+  .res-note[data-current="1"]{color:var(--accent-text);font-weight:600}
+  .hz-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .mode-button,.mode-over{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;min-height:44px;padding:6px 4px;border-radius:9px;border:1px solid var(--chip-stroke);background:var(--chip-bg);color:var(--text);cursor:pointer;text-align:center}
+  .mode-button[data-current="1"]{background:var(--accent);border-color:rgba(255,255,255,.35);color:#fff}
+  .mode-button[aria-pressed="true"]:not([data-current="1"]){border:2px solid var(--accent);background:var(--select)}
+  .mode-button[data-current="1"][aria-pressed="true"]{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--accent)}
+  .mode-over{background:var(--chip-over);color:var(--muted);opacity:.55;cursor:default}
+  .hz{font-size:13px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
+  .meta{font-size:9.5px;line-height:1.2;margin-top:2px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .mode-button[data-current="1"] .meta{color:rgba(255,255,255,.92);font-weight:600}
+  .mode-over .meta{color:#c0392b}
+  .legacy-toggle{width:100%;margin-top:2px;margin-bottom:4px;padding:8px 10px;border-radius:10px;border:1px solid var(--res-stroke);background:var(--res-bg);color:var(--muted);font-size:11.5px;font-weight:600;cursor:pointer;min-height:36px}
   .bad{color:#c0392b}
   .good{color:#1e7a3d}
   .warn{color:#b26b00}
   table{width:100%;border-collapse:collapse;font-size:12px}
-  td{padding:5px 0;border-top:1px solid #e9ecf1;vertical-align:top}
+  td{padding:5px 0;border-top:1px solid var(--line);vertical-align:top}
   tr:first-child td{border-top:0}
-  td.r{text-align:right;font-variant-numeric:tabular-nums;color:#1b1f24}
+  td.r{text-align:right;font-variant-numeric:tabular-nums;color:var(--text)}
   #spin{position:fixed;top:9px;right:12px;width:18px;height:18px;border:2px solid #e2e7ee;border-top-color:#2f6fed;border-radius:50%;opacity:0;pointer-events:none;transition:opacity .15s}
   body.busy #spin{opacity:1;animation:dpxspin .7s linear infinite}
   @keyframes dpxspin{to{transform:rotate(360deg)}}
-  pre{margin:0;white-space:pre-wrap;word-break:break-all;font:11px/1.45 ui-monospace,monospace;color:#4b5563;max-height:190px;overflow:auto}
-
+  @media(prefers-reduced-motion:reduce){body.busy #spin{animation:none!important}}
+  @media(max-width:380px){body{padding:12px}.btns{flex-wrap:wrap}.btns button{flex-basis:45%}#apply{font-size:12px}}
+  @media(max-width:360px){.hz-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  pre{margin:0;white-space:pre-wrap;word-break:break-all;font:11px/1.45 ui-monospace,monospace;color:var(--muted);max-height:190px;overflow:auto}
 </style>
 </head>
 <body>
@@ -106,7 +121,7 @@
 
   <div class="card">
     <div class="row"><span class="k">可用档位</span><span class="v" id="cnt">-</span></div>
-    <ul class="list" id="list"></ul>
+    <div class="list" id="list"></div>
   </div>
 
   <details class="card">
@@ -129,66 +144,212 @@
 <script>
 const MOD = (window.ksu && typeof window.ksu.modDir === "function" ? window.ksu.modDir() : "") || "/data/adb/modules/dpx";
 const $ = id => document.getElementById(id);
+const TAB_ALL = -1;
 let busy = false, modes = [], sel = -1, holding = null;
+let linkMeta = {cap24: 0, cap30: 0, currentBpp: 0};
+let selectedTabBpp = TAB_ALL, userPickedTab = false;
+const expandedLegacyByBpp = {};
 let pace = {state:"unknown", ready:false, owned:false, pref:false, paused:false, prefWritable:false};
 const modeKey = m => m ? `${m.w}/${m.h}/${m.hz}/${m.bpp}` : "";
-const expanded = { "24": false, "30": false };   // 每组默认只展示前 6 个
 
-function renderModes(){
-  const ul = $("list");
-  const groups = { "24": [], "30": [] };
-  modes.forEach((m, i) => groups[m.bpp].push({m, i}));
-  ul.textContent = "";
-  if (!modes.length) {
-    ul.appendChild(node("li", "item k", "没有装得下的模式"));
-    return;
+function gcd(a, b){
+  while (b !== 0) { const t = a % b; a = b; b = t; }
+  return Math.max(1, a);
+}
+function resolutionTag(w, h){
+  if (w === 3840 && h === 2160) return "4K UHD";
+  if (w === 3440 && h === 1440) return "UWQHD";
+  if (w === 2560 && h === 1440) return "2K QHD";
+  if (w === 2560 && h === 1080) return "UW-FHD";
+  if (w === 1920 && h === 1080) return "1080P";
+  if (w === 1280 && h === 720) return "720P";
+  if (w > 0 && h > 0) {
+    const g = gcd(w, h), rw = w / g, rh = h / g;
+    if (rw === 8 && rh === 5) return "16:10";
+    if (rw <= 21 && rh <= 21) return `${rw}:${rh}`;
   }
-  Object.entries(groups).forEach(function ([key, arr]) {
-    if (!arr.length) return;
-    const head = document.createElement("li");
-    head.className = "ghead";
-    head.append(node("span", "gtag " + (key === "30" ? "b10" : ""), key === "30" ? "10bit" : "8bit"),
-      node("span", "", arr.length + " 个档位"));
-    ul.appendChild(head);
-    const open = !!expanded[key];
-    const limit = open ? arr.length : 6;
-    arr.slice(0, limit).forEach(function (it) {
-      const m = it.m, li = document.createElement("li");
-      li.className = "item" + (it.i === sel ? " sel" : "");
-      const button = node("button", "mode-button"), desc = node("span", "m");
-      const title = node("span", "t", `${m.w}×${m.h} @ ${m.hz} Hz`);
-      if (m.on) title.appendChild(node("span", "tag on", "当前"));
-      desc.append(title, node("span", "d", `${m.bpp === 24 ? "8bit" : "10bit"} · 像素时钟 ${(m.pclk / 1000).toFixed(1)} MHz`));
-      button.append(node("span", "dot"), desc);
-      button.setAttribute("aria-pressed", String(it.i === sel));
-      button.disabled = busy;
-      button.onclick = function () {
-        if (busy) return;
-        sel = it.i;
-        renderModes();
-        updateBtn();
-        const selected = $("list").querySelector('[aria-pressed="true"]');
-        if (selected) selected.focus();
-      };
-      li.appendChild(button);
-      ul.appendChild(li);
-    });
-    if (arr.length > 6) {
-      const more = document.createElement("li");
-      more.className = "more";
-      const toggle = node("button", "", open ? "收起（只看前 6 个）" : "展开全部（还有 " + (arr.length - 6) + " 个）");
-      toggle.setAttribute("aria-expanded", String(open));
-      toggle.disabled = busy;
-      toggle.onclick = function () {
-        if (busy) return;
-        expanded[key] = !open; renderModes();
-        const buttons = $("list").querySelectorAll(".more button");
-        for (const b of buttons) if (b.textContent === (open ? "展开全部（还有 " + (arr.length - 6) + " 个）" : "收起（只看前 6 个）")) b.focus();
-      };
-      more.appendChild(toggle);
-      ul.appendChild(more);
+  return "";
+}
+function groupModesByBitDepth(list){
+  const byBpp = new Map();
+  list.forEach((m, index) => {
+    let byRes = byBpp.get(m.bpp);
+    if (!byRes) { byRes = new Map(); byBpp.set(m.bpp, byRes); }
+    const rKey = `${m.w}x${m.h}`;
+    let byHz = byRes.get(rKey);
+    if (!byHz) { byHz = new Map(); byRes.set(rKey, byHz); }
+    const entry = {w: m.w, h: m.h, hz: m.hz, pclk: m.pclk, bpp: m.bpp, inBudget: m.inBudget, on: m.on, index};
+    const prev = byHz.get(m.hz);
+    if (!prev || (!prev.on && entry.on) || (prev.on === entry.on && !prev.inBudget && entry.inBudget)) {
+      byHz.set(m.hz, entry);
     }
   });
+  const sections = [];
+  for (const bpp of [...byBpp.keys()].sort((a, b) => a - b)) {
+    const byRes = byBpp.get(bpp);
+    let usableCount = 0, totalCount = 0, secCurrent = false;
+    const allGroups = [];
+    for (const byHz of byRes.values()) {
+      const items = [...byHz.values()].sort((a, b) => b.hz - a.hz);
+      if (!items.length) continue;
+      const sample = items[0];
+      let grpCurrent = false;
+      for (const it of items) {
+        totalCount++;
+        if (it.inBudget) usableCount++;
+        if (it.on) { grpCurrent = true; secCurrent = true; }
+      }
+      const lowRes = sample.w < 1280 || sample.h < 720;
+      allGroups.push({w: sample.w, h: sample.h, bpp, items, hasCurrent: grpCurrent, lowRes});
+    }
+    allGroups.sort((a, b) => (b.w * b.h - a.w * a.h) || (b.w - a.w));
+    let primary = allGroups.filter(g => !g.lowRes || g.hasCurrent);
+    let legacy = allGroups.filter(g => g.lowRes && !g.hasCurrent);
+    if (!primary.length && legacy.length) {
+      primary = legacy;
+      legacy = [];
+    }
+    sections.push({
+      bpp,
+      bitDepth: bpp === 30 ? 10 : 8,
+      usableCount,
+      totalCount,
+      hasCurrent: secCurrent,
+      primaryGroups: primary,
+      legacyGroups: legacy
+    });
+  }
+  return sections;
+}
+function defaultTabFor(sections){
+  for (const sec of sections) {
+    if (sec.hasCurrent || (linkMeta.currentBpp > 0 && sec.bpp === linkMeta.currentBpp)) return sec.bpp;
+  }
+  return sections[0].bpp;
+}
+
+function makeButton(cls, text){
+  const b = node("button", cls, text);
+  b.setAttribute("type", "button");
+  return b;
+}
+function makeChip(item){
+  const chip = makeButton(item.inBudget ? "mode-button" : "mode-over");
+  if (item.on) chip.setAttribute("data-current", "1");
+  if (item.inBudget) {
+    chip.setAttribute("aria-pressed", String(item.index === sel));
+    chip.disabled = busy;
+    chip.onclick = function(){
+      if (busy) return;
+      sel = item.index;
+      renderModes();
+      updateBtn();
+      const selected = $("list").querySelector('[aria-pressed="true"]');
+      if (selected) selected.focus();
+    };
+  } else {
+    chip.disabled = true;
+  }
+  chip.append(
+    node("span", "hz", `${item.hz}Hz`),
+    node("span", "meta", item.on ? "● 当前" : (!item.inBudget ? "超预算" : (item.pclk > 0 ? `${Math.round(item.pclk / 1000)} MHz` : "可切换")))
+  );
+  return chip;
+}
+function makeResolutionCard(group){
+  const card = node("div", "res-card");
+  if (group.hasCurrent) card.setAttribute("data-current", "1");
+  const top = node("div", "res-top");
+  top.appendChild(node("span", "res-label", `${group.w} × ${group.h}`));
+  const tag = resolutionTag(group.w, group.h);
+  if (tag) top.appendChild(node("span", "res-tag", tag));
+  const note = node("span", "res-note", group.hasCurrent ? "当前输出" : `${group.items.length} 档刷新率`);
+  if (group.hasCurrent) note.setAttribute("data-current", "1");
+  top.appendChild(note);
+  card.appendChild(top);
+
+  const grid = node("div", "hz-grid");
+  for (const item of group.items) grid.appendChild(makeChip(item));
+  card.appendChild(grid);
+  return card;
+}
+function renderModes(){
+  const root = $("list");
+  root.textContent = "";
+  if (!modes.length) {
+    root.appendChild(node("div", "item-empty", "没有装得下的模式"));
+    return;
+  }
+  const sections = groupModesByBitDepth(modes);
+  if (!sections.length) {
+    root.appendChild(node("div", "item-empty", "没有装得下的模式"));
+    return;
+  }
+  if (!userPickedTab || (selectedTabBpp !== TAB_ALL && !sections.some(s => s.bpp === selectedTabBpp))) {
+    selectedTabBpp = defaultTabFor(sections);
+  }
+
+  const bar = node("div", "bit-tabs");
+  for (const sec of sections) {
+    const label = `${sec.hasCurrent ? "● " : ""}${sec.bitDepth}-bit (${sec.bpp}bpp)`;
+    const tab = makeButton("tab-btn", label);
+    tab.setAttribute("aria-selected", String(selectedTabBpp === sec.bpp));
+    tab.disabled = busy;
+    tab.onclick = function(){
+      if (busy) return;
+      userPickedTab = true;
+      selectedTabBpp = sec.bpp;
+      renderModes();
+      updateBtn();
+    };
+    bar.appendChild(tab);
+  }
+  if (sections.length > 1) {
+    const allTab = makeButton("tab-btn", "全部位深");
+    allTab.setAttribute("data-all", "1");
+    allTab.setAttribute("aria-selected", String(selectedTabBpp === TAB_ALL));
+    allTab.disabled = busy;
+    allTab.onclick = function(){
+      if (busy) return;
+      userPickedTab = true;
+      selectedTabBpp = TAB_ALL;
+      renderModes();
+      updateBtn();
+    };
+    bar.appendChild(allTab);
+  }
+  root.appendChild(bar);
+
+  for (const sec of sections) {
+    if (selectedTabBpp !== TAB_ALL && sec.bpp !== selectedTabBpp) continue;
+    const block = node("div", "sec-block");
+    const head = node("div", "sec-head");
+    const badge = node("span", "sec-badge", `${sec.bitDepth}-bit`);
+    if (sec.bitDepth === 10) badge.setAttribute("data-b10", "1");
+    const capMhz = sec.bpp === 30 ? linkMeta.cap30 : linkMeta.cap24;
+    const meta = `${capMhz > 0 ? `上限 ${capMhz} MHz · ` : ""}${sec.usableCount}/${sec.totalCount} 可用`;
+    head.append(badge, node("span", "sec-title", `${sec.bpp}bpp 色彩深度`), node("span", "sec-meta", meta));
+    block.appendChild(head);
+
+    for (const group of sec.primaryGroups) block.appendChild(makeResolutionCard(group));
+    if (sec.legacyGroups.length) {
+      const expanded = !!expandedLegacyByBpp[sec.bpp];
+      if (expanded) {
+        for (const group of sec.legacyGroups) block.appendChild(makeResolutionCard(group));
+      }
+      const toggle = makeButton("legacy-toggle", expanded ? "收起低分辨率 ▴" : `展开其余 ${sec.legacyGroups.length} 组低分辨率（<720p）▾`);
+      toggle.setAttribute("aria-expanded", String(expanded));
+      toggle.disabled = busy;
+      toggle.onclick = function(){
+        if (busy) return;
+        expandedLegacyByBpp[sec.bpp] = !expanded;
+        renderModes();
+        updateBtn();
+      };
+      block.appendChild(toggle);
+    }
+    root.appendChild(block);
+  }
 }
 
 const SELF_CHECK = `sh ${MOD}/bin/dpxctl.sh selfcheck`;
@@ -244,13 +405,13 @@ function updateBtn(){
   for (const id of ["reload", "stop", "selfcheck"]) $(id).disabled = busy;
   const b = $("apply"), m = modes[sel];
   b.textContent = m ? `${m.on && !holding ? "启动保持" : "切换参数"}（${m.w}×${m.h}@${m.hz} · ${m.bpp===24?"8bit":"10bit"}）` : "切换参数";
-  b.disabled = busy || holding === null || !m || (m.on && holding);
+  b.disabled = busy || holding === null || !m || !m.inBudget || (m.on && holding);
   $("pace-on").disabled = busy || pace.state !== "auto" || !pace.ready;
   $("pace-off").disabled = busy || !(pace.owned || (pace.pref && pace.ready));
   $("pace-off").textContent = pace.pref ? "撤销 / 暂停本次保持" : pace.state === "on" ? "撤销绕行" : "清理模块记录";
   $("pace-pref-on").disabled = busy || !pace.prefWritable;
   $("pace-pref-off").disabled = busy || !pace.prefWritable;
-  document.querySelectorAll(".mode-button, .more button").forEach(button => { button.disabled = busy; });
+  document.querySelectorAll(".mode-button, .tab-btn, .legacy-toggle").forEach(button => { button.disabled = busy; });
 }
 async function run(task){
   if (busy) return;
@@ -286,9 +447,9 @@ function renderInfo(r, previous){
     else if (p[0] === "#HOLD" && /^(on|off)$/.test(p[1])) info.hold = p[1] === "on";
     else if (p[0] === "#MODE") {
       const [w, h, hz, pclk, bpp] = p.slice(1, 6).map(Number);
-      if (p[6] === "1" && (bpp === 24 || bpp === 30) &&
+      if ((bpp === 24 || bpp === 30) &&
           [w, h, hz, pclk].every(n => Number.isSafeInteger(n) && n > 0)) {
-        modes.push({w, h, hz, pclk, bpp, on:p[7] === "1"});
+        modes.push({w, h, hz, pclk, bpp, inBudget:p[6] === "1", on:p[7] === "1"});
       }
     }
   }
@@ -298,13 +459,21 @@ function renderInfo(r, previous){
     renderModes();
     return infoMessage("状态未知 · 未读到有效保持状态", "bad");
   }
+  linkMeta = {
+    cap24: Number(info.cap24) || 0,
+    cap30: Number(info.cap30) || 0,
+    currentBpp: Number(info.curb) || 0
+  };
   holding = info.hold;
-  sel = modes.findIndex(m => modeKey(m) === previous);
-  if (sel < 0) sel = modes.findIndex(m => m.on);
+  sel = modes.findIndex(m => m.inBudget && modeKey(m) === previous);
+  if (sel < 0) sel = modes.findIndex(m => m.inBudget && m.on);
+  if (sel < 0) sel = modes.findIndex(m => m.inBudget);
   if (sel >= 0) {
-    const group = modes.filter(m => m.bpp === modes[sel].bpp);
-    if (group.indexOf(modes[sel]) >= 6) expanded[String(modes[sel].bpp)] = true;
+    const chosen = modes[sel];
+    if (chosen.w < 1280 || chosen.h < 720) expandedLegacyByBpp[chosen.bpp] = true;
+    if (!userPickedTab) selectedTabBpp = chosen.bpp;
   }
+  const usableCount = modes.filter(m => m.inBudget).length;
   $("info").textContent = "";
   infoRow("当前模式", info.cur || "-");
   infoRow("链路", `${info.lanes || "-"} lane × ${info.laneMbps || "-"} Mbps`);
@@ -313,7 +482,7 @@ function renderInfo(r, previous){
   infoRow("档位像素时钟上限", `8bit ${info.cap24 || "-"} MHz / 10bit ${info.cap30 || "-"} MHz`);
   infoRow("当前位深", `${info.curb || "-"} bpp`);
   infoRow("状态", info.hold ? "保持中" : "未保持");
-  $("cnt").textContent = modes.length + " 个可用";
+  $("cnt").textContent = usableCount + " 个可用";
   renderModes();
 }
 
@@ -382,6 +551,7 @@ function renderPace(r){
 async function load(){
   const previous = modeKey(modes[sel]);
   modes = []; sel = -1; holding = null;
+  linkMeta = {cap24: 0, cap30: 0, currentBpp: 0};
   pace = {state:"unknown", ready:false, owned:false, pref:false, paused:false, prefWritable:false};
   $("pace-state").textContent = "读取中…";
   $("pace-pref").textContent = "自动 120 偏好：读取中…";
@@ -447,7 +617,7 @@ $("selfcheck").onclick = () => run(() => selfcheck(true));
 $("stop").onclick = () => run(() => action("stop", "正在停止保持…", "已停止保持"));
 $("apply").onclick = () => {
   const m = modes[sel];
-  if (holding === null || !m || (m.on && holding)) return;
+  if (holding === null || !m || !m.inBudget || (m.on && holding)) return;
   return run(() => action(`${m.w} ${m.h} ${m.hz} ${m.bpp}`,
     `正在切换到 ${m.w}×${m.h}@${m.hz} / ${m.bpp===24?"8bit":"10bit"} …`, "切换成功"));
 };

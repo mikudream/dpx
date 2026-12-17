@@ -58,3 +58,9 @@ App 源码与构建脚本已公开，签名私钥、密码不入仓库。当前�
 5. 未验证任何反作弊兼容性；不保证防检测、账号安全或对所有游戏无影响。
 
 此文档不宣称完整覆盖所有边界，也不将主机制造商未公开接口视为稳定 API。
+
+## 2.0 UI 对齐补充记录（2026-12-17）
+
+- `src/webroot/index.html` 与 `test-web.cjs` 对齐 NativeDesk 的分组刷新率选择器（位深 Tab、分辨率分组卡片、4 列刷新率网格、超预算禁用与 `<720p` 低分辨率折叠）。
+- 重新构建并通过校验：`dpx_v2.0.zip`（SHA-256 `48277ce3987a752ee0c8147a0c2751fdd6e718af76124196304896d538c3b177`）与 `dpx_v2.0.apk`（`apksigner verify` v3 签名通过，SHA-256 `a0976a09b85178a9537acdb94ab86802224e8b9ea7102ec00f776532ffe35926`）；静态核验 ZIP 与 APK 内 `index.html` 字节一致、无 `innerHTML`、保留暗色样式与 2 个 `<details>`。
+- 未运行与待实机复验项：当前 Windows 环境未安装 Node.js，更新后的 `test-web.cjs` 尚未本地运行；未连接 K90PM 实机复看重构后的 WebUI / App 界面渲染。

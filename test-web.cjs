@@ -24,7 +24,8 @@ function el() {
       const all = this.children.flatMap(x => [x, ...x.querySelectorAll('*')]);
       if (selector === '*') return all;
       if (selector === '[aria-pressed="true"]') return all.filter(x => x.attrs['aria-pressed'] === 'true');
-      return all.filter(x => x.className === 'mode-button' || x.attrs['aria-expanded'] !== undefined);
+      const wanted = selector.split(',').map(s => s.trim().replace(/^\./, ''));
+      return all.filter(x => wanted.includes(x.className));
     },
     querySelector(s) { return this.querySelectorAll(s)[0]; }
   };
@@ -237,7 +238,7 @@ async function preferenceOperation(value, options, result = [0, 'saved', '']) {
   assert.match(els.info.textContent, /未保持/);
   assert.match(els.apply.textContent, /切换参数.*1280/, 'recovery preserves available selection');
   assert.equal(els.apply.disabled, false, 'recovered hold-off state allows applying selected mode');
-  assert.match(els.list.textContent, /1920×1080 @ 120 Hz当前/, 'recovery reflects actual current mode');
+  assert.match(els.list.textContent, /1920 × 1080.*1080P.*120Hz● 当前/, 'recovery reflects actual current mode');
   assert.equal(els['pace-on'].disabled, false);
   await failedAction('stop', undefined, true);
   await failedAction('apply', {hold: true, state: 'on 0 1 1 0'}, true);
@@ -253,7 +254,37 @@ async function preferenceOperation(value, options, result = [0, 'saved', '']) {
   assert.ok(els['pace-pref-on'].disabled && els['pace-pref-off'].disabled);
   assert.equal(els.reload.disabled, false);
   assert.equal(calls.length, timeoutIndex + 5, 'pace recovery read timeout never loops');
+  // Grouped bit-depth tabs, out-of-budget chip, and <720p collapse alignment
+  const groupedPayload = [
+    '#LINK 4 5400 17280 600 576 24 resolution',
+    '#CURRENT 2560x1440@120Hz 24',
+    '#HOLD off',
+    '#MODE 2560 1440 144 580070 30 0 0',
+    '#MODE 2560 1440 120 497760 24 1 1',
+    '#MODE 2560 1440 60 241500 24 1 0',
+    '#MODE 800 600 60 40000 24 1 0'
+  ].join('\n');
+  const gi = calls.length, gp = els.reload.onclick();
+  finish(gi, 0, groupedPayload);
+  finish(gi + 1, 0, '#LINK 4 540000 17280 720000 576000\n#LIMIT 显示器EDID 580070');
+  finish(gi + 2, 0, 'ok');
+  finish(gi + 3, 0, '#PACE120 auto 0 0 1 0');
+  await gp;
+  assert.equal(els.cnt.textContent, '3 个可用');
+  const tabs = els.list.querySelectorAll('.tab-btn');
+  assert.equal(tabs.length, 3, '8-bit, 10-bit and all-depth tabs shown');
+  assert.match(els.list.textContent, /2560 × 1440.*2K QHD/);
+  assert.doesNotMatch(els.list.textContent, /800 × 600/, 'legacy <720p collapsed by default');
+  const legacyBtn = els.list.querySelectorAll('.legacy-toggle')[0];
+  assert.equal(legacyBtn.attrs['aria-expanded'], 'false');
+  legacyBtn.onclick();
+  assert.match(els.list.textContent, /800 × 600/);
+  assert.equal(els.list.querySelectorAll('.legacy-toggle')[0].attrs['aria-expanded'], 'true');
+  els.list.querySelectorAll('.tab-btn')[1].onclick();
+  assert.match(els.list.textContent, /30bpp 色彩深度.*144Hz超预算/);
+  assert.equal(els.list.querySelectorAll('.mode-over')[0].disabled, true);
+  assert.equal(els.list.querySelectorAll('.mode-button').length, 0);
   assert.equal(timers.size, 0);
   assert.equal(Object.keys(sandbox.window).filter(k => k.startsWith('dpx_cb_')).length, 0);
-  console.log('PASS: 4-way reads; pace/preferences and legacy guards; selection and safe text; stop/apply timeout and thrown callback one-shot recovery; pending busy guards; failed recovery unknown/disabled; successful recovery actual state; original errors preserved; no retry loops; callback cleanup.');
+  console.log('PASS: 4-way reads; grouped NativeDesk mode list/tabs/over-budget/legacy collapse; pace/preferences and legacy guards; selection and safe text; stop/apply timeout and thrown callback one-shot recovery; pending busy guards; failed recovery unknown/disabled; successful recovery actual state; original errors preserved; no retry loops; callback cleanup.');
 })().catch(e => { console.error(e); process.exitCode = 1; });
